@@ -88,8 +88,6 @@ const STATES = {
   'table-cell': dd(ddMarkdown.table, { select: { cell: [2, 1] } }), // 10.2
   'table-row-menu': dd(ddMarkdown.table, { select: { cell: [2, 1] }, editor: { tableMenu: 'row' } }), // 10.3
   'table-col-menu': dd(ddMarkdown.table, { select: { cell: [2, 1] }, editor: { tableMenu: 'col' } }), // 10.4
-  'attach-uploading': { ...newNote(['Sample header', WRITING], 'h2', fileCardHtml({ ...CV, uploading: true }) + '<p><br></p>'), select: 'end' }, // 12.1
-  'attach-done': { ...newNote(['Sample header', WRITING], 'h2', fileCardHtml(CV) + '<p><br></p>'), select: 'end' }, // 12.2
   'mention-typing': { ...newNote(['Sample header', WRITING, 'Please review']), select: 'end' }, // 13.0
   'mention-list': { ...newNote(['Sample header', WRITING, 'Please review @']), select: 'end', editor: { mention: true } }, // 13.1
   'mention-hover': { ...newNote(['Sample header', WRITING, 'Please review @']), select: 'end', editor: { mention: true, mentionHover: 1 } }, // 13.2

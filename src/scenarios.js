@@ -115,13 +115,6 @@ export const scenarios = [
     ],
   },
   {
-    group: '12. Attachments',
-    items: [
-      { id: 'attach-uploading', name: 'File uploading' },
-      { id: 'attach-done', name: 'File attached' },
-    ],
-  },
-  {
     group: '13. Mentions',
     items: [
       { id: 'mention-typing', name: 'Typing in the note' },
