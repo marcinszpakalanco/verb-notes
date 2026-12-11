@@ -10,6 +10,31 @@ export const checkItem = (checked, html = '<br>') => `<li data-checked="${checke
 // A table (10.1): equal columns, the first row a plain row too; wrapped so a wide table scrolls sideways
 export const tableHtml = (rows) => `<div class="vn-table-wrap" role="region" aria-label="Table" tabindex="0"><table class="vn-table"><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c || '<br>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 
+// ---------- 12. Attachments: a file card in the note ----------
+const FILE_SHAPE = '<svg class="vn-file-shape" width="24" height="32" viewBox="0 0 24 32" aria-hidden="true"><path class="vn-file-paper" d="M0 4C0 1.79 1.79 0 4 0H16L24 8V28C24 30.21 22.21 32 20 32H4C1.79 32 0 30.21 0 28V4Z"/><path class="vn-file-line" d="M4 .5H15.8L23.5 8.2V28C23.5 29.93 21.93 31.5 20 31.5H4C2.07 31.5 .5 29.93 .5 28V4C.5 2.07 2.07 .5 4 .5ZM16 .5V6C16 7.1 16.9 8 18 8H23.5" fill="none"/></svg>';
+const SPINNER = '<svg class="vn-file-spinner" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="none" stroke-width="2"/><path d="M6 1.5A4.5 4.5 0 0 1 10.5 6" fill="none" stroke-width="2" stroke-linecap="round"/></svg>';
+const CLOSE = '<svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><path d="M1 1L7 7M7 1L1 7" fill="none" stroke-linecap="round"/></svg>';
+export const fileSize = (bytes) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))}KB` : `${(bytes / 1048576).toFixed(1)}MB`);
+const TYPE_CLASS = { pdf: 'pdf', doc: 'doc', docx: 'doc', xls: 'sheet', xlsx: 'sheet', csv: 'sheet', ppt: 'slides', pptx: 'slides', png: 'image', jpg: 'image', jpeg: 'image', gif: 'image', webp: 'image' };
+// The card (12.1 uploading, 12.2 uploaded): file icon with its type, the name, "TYPE, size", and X (a spinner while it uploads)
+export const fileCardHtml = ({ name, ext, size, uploading = false, url = '' }) => {
+  const type = (ext || 'file').toUpperCase().slice(0, 4);
+  const full = ext ? `${name}.${ext}` : name;
+  // Its name for assistive tech is what it shows: name, then type and size
+  return `<div class="vn-file${uploading ? ' is-uploading' : ''}" contenteditable="false" role="link" tabindex="0"${uploading ? ' aria-disabled="true" aria-busy="true"' : ''} title="${attr(full)}" data-name="${attr(name)}" data-ext="${attr(ext || '')}" data-size="${size}" data-url="${attr(url)}">`
+    + `<span class="vn-file-icon" aria-hidden="true">${FILE_SHAPE}<span class="vn-file-type vn-file-type--${TYPE_CLASS[(ext || '').toLowerCase()] || 'other'}">${esc(type)}</span></span>`
+    + `<span class="vn-file-text"><span class="vn-file-name">${esc(name)}</span><span class="vn-file-meta">${esc(type)}, ${fileSize(size)}</span></span>`
+    // The corner: a 16 px circle in a 24 px target (WCAG 2.5.8), the spinner while it uploads, then X
+    + (uploading
+      ? `<span class="vn-file-corner" aria-hidden="true"><span class="vn-file-dot">${SPINNER}</span></span>`
+      : `<span class="vn-file-corner vn-file-remove" role="button" tabindex="0" aria-label="Remove ${attr(full)}"><span class="vn-file-dot">${CLOSE}</span></span>`)
+    + '</div>';
+};
+
+// ---------- 13. Mentions: @Name, a link to a person of the workspace ----------
+// The @ tells it apart from the text besides its colour; hover or tap shows the person (13.4)
+export const mentionHtml = ({ id, name, by, at }) => `<span class="vn-mention" data-person="${attr(id)}" data-by="${attr(by || '')}" data-at="${attr(at || '')}" contenteditable="false">@${esc(name)}</span>`;
+
 // A link (9.3, 9.5): an address, or a note of the workspace (#note:<id>)
 export const linkHtml = (href, text) => `<a href="${attr(href)}" class="vn-link"${href.startsWith('#note:') ? ' data-note="true"' : ' target="_blank" rel="noreferrer"'}>${esc(text)}</a>`;
 
@@ -20,6 +45,7 @@ export function markdownToHtml(md) {
     .replace(/~~(.+?)~~/g, '<s>$1</s>')
     .replace(/(^|[^*])\*([^*]+)\*/g, '$1<i>$2</i>')
     .replace(/\[([^\]]+)\]\(#tour\)/g, '<a href="#tour" data-action="tour" class="vn-inline-link">$1</a>')
+    .replace(/\[@([^\]]+)\]\(#person:([^)]*)\)/g, (m, name, id) => mentionHtml({ id, name: name.replace(/&amp;/g, '&') }))
     .replace(/\[([^\]]+)\]\(([^)]*)\)/g, (m, text, href) => linkHtml(href.replace(/&amp;/g, '&'), text.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')));
   const out = [];
   let para = [];
@@ -40,7 +66,9 @@ export function markdownToHtml(md) {
     const ul = !check && /^[-*]\s+(.*)$/.exec(line);
     const ol = /^\d+\.\s+(.*)$/.exec(line);
     const row = /^\|(.*)\|\s*$/.exec(line);
+    const file = /^\[([^\]]+?)(?:\.([A-Za-z0-9]{1,5}))?\]\(attachment:(\d+)\)\s*$/.exec(line);
     if (!line.trim()) { flush(); return; }
+    if (file) { flush(); out.push(fileCardHtml({ name: file[1], ext: file[2] || '', size: Number(file[3]) })); return; }
     if (row) {
       flushPara(); flushList();
       if (/^\|[\s:-]+(\|[\s:-]+)*\|\s*$/.test(line)) return; // the header separator
@@ -79,7 +107,7 @@ export function htmlToMarkdown(html) {
   const div = document.createElement('div');
   div.innerHTML = html;
   const inline = (node) => Array.from(node.childNodes).map((n) => {
-    if (n.nodeType === 3) return n.textContent;
+    if (n.nodeType === 3) return n.textContent.replace(/\u200b/g, '');
     if (n.nodeType !== 1 || n.classList.contains('vn-checkbox')) return '';
     const tag = n.nodeName.toLowerCase();
     const inner = inline(n);
@@ -88,11 +116,13 @@ export function htmlToMarkdown(html) {
     if (tag === 'i' || tag === 'em') return `*${inner}*`;
     if (tag === 's' || tag === 'strike') return `~~${inner}~~`;
     if (tag === 'u') return `<u>${inner}</u>`;
+    if (n.classList.contains('vn-mention')) return `[${inner}](#person:${n.dataset.person})`;
     if (tag === 'a') return `[${inner}](${n.getAttribute('href') || ''})`;
     return inner;
   }).join('');
   const block = (el) => {
     const tag = el.nodeName.toLowerCase();
+    if (el.classList?.contains('vn-file')) return `[${el.dataset.name}${el.dataset.ext ? `.${el.dataset.ext}` : ''}](attachment:${el.dataset.size})`;
     const level = /^h([1-6])$/.exec(tag);
     if (level) return `${'#'.repeat(Number(level[1]))} ${inline(el)}`;
     if (el.classList?.contains('vn-checklist')) return Array.from(el.children).map((li) => `- [${li.dataset.checked === 'true' ? 'x' : ' '}] ${inline(li).trim()}`).join('\n');

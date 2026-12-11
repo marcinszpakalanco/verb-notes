@@ -58,6 +58,12 @@
   --vn-link-dialog-width-mobile: 350px;/* 9.1.b */
   --vn-link-submit: #3f51f4;           /* Add / Save */
   --vn-table-width: 800px;
+  --vn-file-card-width: 350px;         /* 12.1, 12.2 */
+  --vn-file-type-pdf: #ff4b32;         /* the PDF label on the file icon */
+  --vn-file-paper: #f8f8fb;
+  --vn-file-uploading: #dcdcdc;        /* name and size while the file uploads (12.1) */
+  --vn-mention-list-width: 198px;      /* 13.1 */
+  --vn-person-card-width: 320px;       /* 13.4 */
   --vn-table-menu-width: 208px;        /* 10.3, 10.4 */
   --vn-link-bar-url-max: 200px;        /* 9.6 */
   --vn-tracking-12: -0.4px;
@@ -675,6 +681,51 @@
 .vn-table-selection { position: absolute; z-index: 1; border: 2px solid var(--vn-check-fill); pointer-events: none; }
 .vn-menu-popover--table { width: calc(var(--vn-table-menu-width) + var(--stroke-default) * 2); } /* 208 inside its border: items 200 */
 @media (max-width: 1023px) { .vn-editor .vn-table { width: var(--vn-table-width); } }
+
+/* ---------- 12. Attachments: the file card ---------- */
+.vn-editor .vn-file { position: relative; display: flex; align-items: center; gap: var(--gap-16); width: min(var(--vn-file-card-width), 100%); height: var(--size-64); padding: var(--gap-16) var(--gap-20) var(--gap-16) var(--gap-16); border: var(--stroke-default) solid var(--vn-border-08); border-radius: var(--radius-control-l); background: var(--color-surface-default); cursor: pointer; user-select: none; outline: none; }
+.vn-editor .vn-file:focus-visible { box-shadow: 0 0 0 2px var(--vn-text-primary); }
+.vn-editor .vn-file.is-uploading { cursor: progress; }
+.vn-file-icon { position: relative; flex: none; width: var(--size-32); height: var(--size-32); }
+.vn-file-shape { position: absolute; top: 0; left: var(--gap-2); }
+.vn-file-paper { fill: var(--vn-file-paper); }
+.vn-file-line { stroke: var(--vn-border-08); stroke-width: 1; }
+.vn-file-type { position: absolute; top: 14px; left: var(--gap-8); display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: var(--size-12); padding: 1px 3px; border-radius: var(--vn-radius-xs); background: linear-gradient(90deg, #ffffff1a 24%, #ffffff52), var(--vn-icon-tertiary); box-shadow: inset 0 0 0 0.5px #0000001f; color: var(--color-surface-default); font-size: 8px; font-weight: var(--type-weight-semibold); line-height: 10px; letter-spacing: 0; }
+.vn-file-type--pdf { background-color: var(--vn-file-type-pdf); background-image: linear-gradient(90deg, #ffffff1a 24%, #ffffff52); }
+.vn-file-type--other, .vn-file-type--doc, .vn-file-type--sheet, .vn-file-type--slides, .vn-file-type--image { background-color: var(--vn-icon-tertiary); }
+.vn-file-text { display: flex; flex: 1; flex-direction: column; gap: var(--gap-2); min-width: 0; }
+.vn-file-name { overflow: hidden; color: var(--vn-text-primary); font-size: var(--vn-type-13); line-height: var(--vn-line-16); letter-spacing: -0.26px; white-space: nowrap; text-overflow: ellipsis; }
+.vn-file-meta { color: var(--vn-text-quaternary); font-size: 10px; line-height: var(--size-12); letter-spacing: -0.05px; }
+.vn-file.is-uploading :is(.vn-file-name, .vn-file-meta) { color: var(--vn-file-uploading); }
+.vn-file-corner { position: absolute; top: calc(var(--gap-8) * -1); right: calc(var(--gap-8) * -1); display: inline-flex; align-items: center; justify-content: center; width: var(--size-24); height: var(--size-24); border-radius: var(--radius-control-full); color: var(--vn-icon-secondary); outline: none; }
+.vn-file-dot { display: inline-flex; align-items: center; justify-content: center; width: var(--size-16); height: var(--size-16); border-radius: var(--radius-control-full); background: linear-gradient(var(--vn-button-secondary), var(--vn-button-secondary)), var(--color-surface-default); }
+.vn-file-remove { cursor: pointer; }
+.vn-file-remove:hover .vn-file-dot { background: linear-gradient(var(--vn-opacity-12), var(--vn-opacity-12)), var(--color-surface-default); color: var(--vn-text-primary); }
+.vn-file-remove:focus-visible { box-shadow: inset 0 0 0 2px var(--vn-text-primary); }
+.vn-file-remove svg { stroke: currentColor; stroke-width: 1.2; }
+.vn-editor .vn-file-spinner { flex: none; width: var(--size-12); height: var(--size-12); animation: vn-spin 0.8s linear infinite; }
+.vn-file-spinner circle { stroke: var(--vn-border-08); }
+.vn-file-spinner path { stroke: var(--vn-text-primary); }
+@keyframes vn-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .vn-file-spinner { animation-duration: 2.4s; } }
+
+/* ---------- 13. Mentions ---------- */
+.vn-editor .vn-mention { color: var(--vn-text-interactive); text-decoration: none; cursor: pointer; }
+::highlight(vn-mention-query) { color: var(--vn-text-interactive); }
+/* A file card has an empty line's room above and below it, 34 to the text (12.1, 12.2) */
+.vn-editor > .vn-file { margin-block: var(--gap-16); }
+.vn-mention-list { position: absolute; z-index: 20; width: var(--vn-mention-list-width); padding: calc(var(--gap-4) - var(--stroke-default)); /* Figma's stroke sits inside the 4 px padding */ border: var(--stroke-default) solid var(--vn-border-08); border-radius: var(--vn-radius-menu); background: var(--color-surface-default); box-shadow: var(--vn-shadow-menu); }
+.vn-mention-option { display: flex; align-items: center; gap: var(--gap-12); height: var(--size-40); padding-inline: var(--gap-12); border-radius: var(--radius-control-l); cursor: pointer; }
+.vn-mention-option.is-active { background: var(--vn-opacity-04); }
+.vn-mention-avatar { flex: none; width: var(--size-20); height: var(--size-20); border-radius: var(--radius-control-full); outline: var(--stroke-default) solid var(--vn-border-04); outline-offset: calc(var(--stroke-default) * -1); object-fit: cover; }
+.vn-mention-name { overflow: hidden; color: var(--vn-text-secondary); font-size: var(--type-size-16); line-height: var(--type-line-height-20); letter-spacing: var(--vn-tracking-16); white-space: nowrap; text-overflow: ellipsis; }
+.vn-mention-option.is-active .vn-mention-name { color: var(--vn-text-primary); }
+.vn-person-card { position: absolute; z-index: 20; display: flex; align-items: center; gap: var(--gap-8); width: max-content; min-width: min(var(--vn-person-card-width), calc(100vw - var(--gap-32))); max-width: calc(100vw - var(--gap-32)); padding: calc(var(--gap-16) - var(--stroke-default)); border: var(--stroke-default) solid var(--vn-border-08); border-radius: var(--radius-control-l); background: var(--color-surface-default); box-shadow: var(--vn-shadow-menu); }
+.vn-person-avatar { flex: none; width: var(--size-40); height: var(--size-40); border-radius: var(--radius-control-full); object-fit: cover; }
+.vn-person-text { display: flex; flex-direction: column; gap: var(--gap-4); min-width: 0; }
+.vn-person-text p { margin: 0; }
+.vn-person-name { color: var(--vn-text-secondary); font-size: var(--type-size-16); line-height: var(--type-line-height-20); letter-spacing: var(--vn-tracking-16); }
+.vn-person-meta { white-space: nowrap; color: var(--vn-text-quaternary); font-size: var(--type-size-12); line-height: var(--type-line-height-16); letter-spacing: var(--vn-tracking-12); }
 
 /* Verb keeps the Figma type sizes at every width (8.0.b, 9.4.b: Body 14/18 on mobile). Serenity's tokens grow the
    text below 1024; the app sets them back to their desktop values here, without changing Serenity's files. */

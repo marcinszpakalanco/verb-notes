@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { LogIn } from './screens/LogIn.jsx';
 import { Workspace } from './verb/Workspace.jsx';
 import { DD_CHECKLIST, ddMarkdown } from './verb/data.js';
+import { fileCardHtml, mentionHtml } from './verb/rich.js';
 
 // The states the app opens in, one per scenario (Figma frame in the comment). Below 1024 the sidebar is a drawer, so the
 // collapsed-sidebar states (4.x, desktop only) open with the note and the drawer closed there.
@@ -14,9 +15,12 @@ const dd = (md, extra = {}) => ({
   ...extra,
 });
 const LINKED = ddMarkdown.link(`[Fieldline](${LINK_URL})`);
+// Sections 12 and 13: the file and the person of the Figma screens
+const CV = { name: 'jason-smith-cv-2026', ext: 'pdf', size: 487 * 1024 };
+const ARLENE = { id: 'arlene', name: 'Arlene McCoy' };
 const WRITING = "Investing in startups offers the potential for outsized returns, but it demands patience, conviction, and a high tolerance for uncertainty. Unlike public markets, where information is abundant and liquidity is immediate, early-stage investing requires backing teams and ideas long before product-market fit is proven. The best venture investors don't just provide capital — they bring networks, operational insight, and strategic guidance that help founders navigate the chaotic early years. Diversification across a portfolio of bets is essential, since most startups will fail, and returns tend to follow a power-law distribution where a single breakout company can define an entire fund's performance. For those willing to embrace the risk, startup investing remains one of the most dynamic ways to participate in innovation and long-term value creation.";
-function newNote(lines = [], first = 'p') {
-  const html = lines.length ? lines.map((l, i) => (i === 0 ? `<${first}>${l}</${first}>` : `<p>${l}</p>`)).join('') : '<p><br></p>';
+function newNote(lines = [], first = 'p', extra = '') {
+  const html = (lines.length ? lines.map((l, i) => (i === 0 ? `<${first}>${l}</${first}>` : `<p>${l}</p>`)).join('') : '<p><br></p>') + extra;
   const title = lines.length ? lines[0].replace(/<[^>]+>/g, '') : 'Untitled';
   return {
     notes: { new: { title, folder: 'deal-notes', html, body: [] } },
@@ -84,6 +88,14 @@ const STATES = {
   'table-cell': dd(ddMarkdown.table, { select: { cell: [2, 1] } }), // 10.2
   'table-row-menu': dd(ddMarkdown.table, { select: { cell: [2, 1] }, editor: { tableMenu: 'row' } }), // 10.3
   'table-col-menu': dd(ddMarkdown.table, { select: { cell: [2, 1] }, editor: { tableMenu: 'col' } }), // 10.4
+  'attach-button': { ...newNote(['Sample header', WRITING, '<br>'], 'h2'), select: 'end', editor: { hoverAttach: true } }, // 12.0
+  'attach-uploading': { ...newNote(['Sample header', WRITING], 'h2', fileCardHtml({ ...CV, uploading: true }) + '<p><br></p>'), select: 'end' }, // 12.1
+  'attach-done': { ...newNote(['Sample header', WRITING], 'h2', fileCardHtml(CV) + '<p><br></p>'), select: 'end' }, // 12.2
+  'mention-typing': { ...newNote(['Sample header', WRITING, 'Please review']), select: 'end' }, // 13.0
+  'mention-list': { ...newNote(['Sample header', WRITING, 'Please review @']), select: 'end', editor: { mention: true } }, // 13.1
+  'mention-hover': { ...newNote(['Sample header', WRITING, 'Please review @']), select: 'end', editor: { mention: true, mentionHover: 1 } }, // 13.2
+  'mention-added': { ...newNote(['Sample header', WRITING, `Please review ${mentionHtml({ ...ARLENE, by: 'John Carter', at: new Date().toISOString() })}\u200b`]), select: 'end' }, // 13.3
+  'mention-card': { ...newNote(['Sample header', WRITING, `Please review ${mentionHtml({ ...ARLENE, by: 'Brooklyn Simmons', at: new Date(Date.now() - 2 * 864e5).toISOString() })}\u200b`]), select: 'end', editor: { personCard: 0 } }, // 13.4
   // Edge cases, not in Figma: content and states that stretch the layout
   'edge-folder-open': { noteId: 'fin-2', expanded: ['deal-notes', 'deal-fintech'] },
   'edge-all-notes': { expanded: ['all'], selectedFolder: 'all' },

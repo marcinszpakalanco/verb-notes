@@ -5,6 +5,10 @@ import avatar2 from '../assets/avatar-2.png';
 import avatar3 from '../assets/avatar-3.png';
 import avatar4 from '../assets/avatar-4.png';
 import avatar5 from '../assets/avatar-5.png';
+import personAlbert from '../assets/person-albert.png';
+import personArlene from '../assets/person-arlene.png';
+import personJerome from '../assets/person-jerome.png';
+import personBrooklyn from '../assets/person-brooklyn.png';
 import logoSolve from '../assets/logo-solve.svg';
 import logoLua from '../assets/logo-lua.svg';
 import { makeNotes } from './library.js';
@@ -18,6 +22,14 @@ export const collaborators = [
   { name: 'Tom Reed', avatar: avatar3 },
   { name: 'Lena Park', avatar: avatar4 },
   { name: 'Omar Haddad', avatar: avatar5 },
+];
+
+// The people of the workspace that @ lists (13.1), with their Figma photos
+export const people = [
+  { id: 'albert', name: 'Albert Flores', avatar: personAlbert },
+  { id: 'arlene', name: 'Arlene McCoy', avatar: personArlene },
+  { id: 'jerome', name: 'Jerome Bell', avatar: personJerome },
+  { id: 'brooklyn', name: 'Brooklyn Simmons', avatar: personBrooklyn },
 ];
 
 // logo: null is the Verb jewel

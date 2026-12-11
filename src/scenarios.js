@@ -115,6 +115,24 @@ export const scenarios = [
     ],
   },
   {
+    group: '12. Attachments',
+    items: [
+      { id: 'attach-button', name: 'Paperclip: attach a file' },
+      { id: 'attach-uploading', name: 'File uploading' },
+      { id: 'attach-done', name: 'File attached' },
+    ],
+  },
+  {
+    group: '13. Mentions',
+    items: [
+      { id: 'mention-typing', name: 'Typing in the note' },
+      { id: 'mention-list', name: '@ opens the people list' },
+      { id: 'mention-hover', name: 'Row hover' },
+      { id: 'mention-added', name: 'Mention added' },
+      { id: 'mention-card', name: 'Person card' },
+    ],
+  },
+  {
     // Not in Figma: content and states that test the layout and the behaviour
     group: 'Edge cases',
     items: [

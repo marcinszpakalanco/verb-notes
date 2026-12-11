@@ -2,7 +2,9 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import { Button, Menu, MenuItem, MenuTrigger, Popover, Separator } from 'react-aria-components';
 import { Icon } from './icons.jsx';
 import { LinkBar, LinkDialog } from './LinkTools.jsx';
-import { checkItem, esc, htmlToMarkdown, linkHtml, markdownTitle, markdownToHtml, noteToHtml, noteToMarkdown, tableHtml } from './rich.js';
+import { MentionList, PersonCard } from './Mentions.jsx';
+import { me, people } from './data.js';
+import { checkItem, esc, fileCardHtml, htmlToMarkdown, linkHtml, markdownTitle, markdownToHtml, mentionHtml, noteToHtml, noteToMarkdown, tableHtml } from './rich.js';
 
 export { markdownTitle, markdownToHtml, noteToHtml, noteToMarkdown, htmlToMarkdown };
 
@@ -44,9 +46,9 @@ const FORMATS = [
   ['numbered', 'Numbered list', 'insertOrderedList'], ['bullets', 'Bulleted list', 'insertUnorderedList'],
 ];
 
-function ToolbarButton({ icon, label, active, onPress, Tip, forceHover }) {
+function ToolbarButton({ icon, label, active, onPress, Tip, forceHover, showTip }) {
   return (
-    <Tip label={label} placement="top" defaultOpen={forceHover}>
+    <Tip label={label} placement="top" defaultOpen={showTip}>
       <Button
         aria-label={label}
         aria-pressed={active}
@@ -182,6 +184,19 @@ function TableHandles({ wrapRef, cell, onAction, initialMenu }) {
    10: Table inserts a 3 × 3 table; the active cell shows the row and column handles; Tab moves, Tab or Return in the last
    cell adds a row.
    select: 'first' | 'start' | 'end' | { text } (selects that text) | { cell: [row, col] } | { link: index } */
+// The top of the line a range sits on and the line's height: the people list and the person card open 4 px below it
+const lineBox = (rect, el) => {
+  const lh = parseFloat(getComputedStyle(el).lineHeight) || rect.height;
+  const top = rect.top - (lh - rect.height) / 2;
+  return { top, bottom: top + lh };
+};
+// A small PDF to open from the sample card (12.2): a real file needs the person's own upload
+const samplePdfUrl = (title) => {
+  const text = `BT /F1 18 Tf 72 720 Td (${title.replace(/[()\\]/g, '')}) Tj ET`;
+  const pdf = `%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj\n4 0 obj<</Length ${text.length}>>stream\n${text}\nendstream endobj\n5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF`;
+  return URL.createObjectURL(new Blob([pdf], { type: 'application/pdf' }));
+};
+
 export function Editor({ note, noteId, onChange, onTour, onOpenNote, notesIndex, select, styleMenuOpen, initial = {}, isMobile, Tip }) {
   const ref = useRef(null);
   const wrapRef = useRef(null);
@@ -191,6 +206,13 @@ export function Editor({ note, noteId, onChange, onTour, onOpenNote, notesIndex,
   const [cell, setCell] = useState(null);
   const [linkBar, setLinkBar] = useState(null); // the <a> whose bar is open
   const [linkDialog, setLinkDialog] = useState(null); // { mode, initial, anchor }
+  const [mention, setMention] = useState(null); // 13.1: { box, query, items, active }
+  const [card, setCard] = useState(null); // 13.4: { box, person, by, at }
+  const cardTimer = useRef(null);
+  const fileRef = useRef(null);
+  const mentionRef = useRef(null);
+  const dismissed = useRef(null); // the @ that Esc closed: its list stays closed until a new @
+  mentionRef.current = mention;
   // Undo and redo (Cmd+Z, Cmd+Shift+Z, Ctrl+Y): every change of the note, typing merged into one step per pause
   const history = useRef({ stack: [], i: -1, at: 0 });
 
@@ -269,6 +291,11 @@ export function Editor({ note, noteId, onChange, onTour, onOpenNote, notesIndex,
       const a = el.querySelectorAll('a.vn-link')[select.link];
       if (a) setLinkBar(a);
     }
+    if (initial.mention) requestAnimationFrame(() => detectMention());
+    if (initial.personCard != null) {
+      const a = el.querySelectorAll('.vn-mention')[initial.personCard];
+      if (a) requestAnimationFrame(() => showCard(a));
+    }
     if (initial.linkDialog) setLinkDialog({ mode: initial.linkDialog, initial: initial.linkValue || '', anchor: initial.linkDialog === 'edit' ? el.querySelector('a.vn-link') : null });
     // 8.1: the pointer over a checkbox; gone as soon as the real pointer moves
     if (initial.hoverCheck != null) {
@@ -309,6 +336,8 @@ export function Editor({ note, noteId, onChange, onTour, onOpenNote, notesIndex,
       const tag = b ? b.nodeName.toLowerCase() : 'p';
       const node = sel.anchorNode.nodeType === 3 ? sel.anchorNode.parentNode : sel.anchorNode;
       setCell(node?.closest?.('td') || null);
+      detectMention();
+      setHasSelection(!sel.isCollapsed);
       const q = (c) => { try { return document.queryCommandState(c); } catch { return false; } };
       setState({
         block: /^h[1-6]$/.test(tag) ? tag : 'p',
@@ -320,6 +349,164 @@ export function Editor({ note, noteId, onChange, onTour, onOpenNote, notesIndex,
     read();
     return () => document.removeEventListener('selectionchange', read);
   }, []);
+
+  const [hasSelection, setHasSelection] = useState(false);
+
+  // ---------- 13. Mentions ----------
+  // "@" plus what follows it before the caret opens the people list, filtered by it (13.1)
+  function detectMention() {
+    const el = ref.current;
+    const sel = window.getSelection();
+    if (!el || !sel.rangeCount || !sel.isCollapsed) { if (mentionRef.current) setMention(null); return; }
+    let node = sel.anchorNode;
+    let offset = sel.anchorOffset;
+    // A caret placed on an element (the end of the note) sits after its last text
+    if (node.nodeType === 1 && el.contains(node)) {
+      let n = node.childNodes[offset - 1];
+      while (n && n.nodeType === 1 && n.lastChild) n = n.lastChild;
+      if (n && n.nodeType === 3) { node = n; offset = n.textContent.length; }
+    }
+    if (node.nodeType !== 3 || !el.contains(node) || node.parentNode.closest('.vn-mention, td a')) { if (mentionRef.current) setMention(null); return; }
+    const before = node.textContent.slice(0, offset);
+    const m = /(?:^|[\s\u00a0(])@([A-Za-z]*(?: [A-Za-z]*)?)$/.exec(before);
+    if (!m) { if (mentionRef.current) setMention(null); return; }
+    const query = m[1].toLowerCase();
+    const items = people.filter((p) => !query || p.name.toLowerCase().startsWith(query) || p.name.toLowerCase().split(' ').some((w) => w.startsWith(query)));
+    if (!items.length) { if (mentionRef.current) setMention(null); return; }
+    const at = before.length - m[1].length - 1;
+    if (dismissed.current && dismissed.current.node === node && dismissed.current.at === at) { if (mentionRef.current) setMention(null); return; }
+    const r = document.createRange();
+    r.setStart(node, at); r.setEnd(node, at + 1);
+    const rect = r.getBoundingClientRect();
+    const wrap = wrapRef.current.getBoundingClientRect();
+    const line = lineBox(rect, node.parentNode);
+    const prev = mentionRef.current;
+    setMention({
+      node, at, end: offset, query, items,
+      // No row is highlighted until the arrow keys or the pointer pick one (13.1); Enter then takes the first
+      active: prev && prev.query === query ? Math.min(prev.active, items.length - 1) : -1,
+      // From the @, kept inside the note on a narrow screen
+      box: { left: Math.max(0, Math.min(rect.left - wrap.left, wrap.width - 198)), top: line.bottom - wrap.top + 4 },
+    });
+  }
+  // While the list is open the typed "@name" shows in the link colour (13.1), drawn with a CSS highlight
+  useEffect(() => {
+    const reg = typeof CSS !== 'undefined' && CSS.highlights;
+    if (!reg) return undefined;
+    if (!mention || !mention.node.isConnected) { reg.delete('vn-mention-query'); return undefined; }
+    const r = document.createRange();
+    r.setStart(mention.node, mention.at);
+    r.setEnd(mention.node, Math.min(mention.end, mention.node.textContent.length));
+    reg.set('vn-mention-query', new Highlight(r)); // eslint-disable-line no-undef
+    return () => reg.delete('vn-mention-query');
+  }, [mention]);
+
+  const pickMention = (person) => {
+    const m = mentionRef.current;
+    const el = ref.current;
+    if (!m) return;
+    el.focus({ preventScroll: true });
+    const r = document.createRange();
+    r.setStart(m.node, m.at);
+    r.setEnd(m.node, Math.min(m.end, m.node.textContent.length));
+    r.deleteContents();
+    const tmp = document.createElement('span');
+    tmp.innerHTML = mentionHtml({ id: person.id, name: person.name, by: me.name, at: new Date().toISOString() });
+    const a = tmp.firstChild;
+    const after = document.createTextNode('\u200b');
+    r.insertNode(after);
+    r.insertNode(a);
+    // The caret sits right after the name (13.3)
+    const c = document.createRange(); c.setStart(after, 1); c.collapse(true);
+    const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(c);
+    range.current = c;
+    setMention(null);
+    save();
+  };
+  const mentionKey = (e) => {
+    const m = mentionRef.current;
+    if (!m) return false;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const n = m.items.length;
+      const from = m.active < 0 ? (e.key === 'ArrowDown' ? -1 : 0) : m.active;
+      setMention({ ...m, active: (from + (e.key === 'ArrowDown' ? 1 : -1) + n) % n });
+      return true;
+    }
+    if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); pickMention(m.items[Math.max(0, m.active)]); return true; }
+    if (e.key === 'Escape') { e.preventDefault(); dismissed.current = { node: m.node, at: m.at }; setMention(null); return true; }
+    return false;
+  };
+  // The person card: hover on desktop, tap on touch (13.4)
+  const showCard = (a) => {
+    clearTimeout(cardTimer.current);
+    const person = people.find((p) => p.id === a.dataset.person);
+    if (!person) return;
+    const rect = a.getClientRects()[0] || a.getBoundingClientRect();
+    const wrap = wrapRef.current.getBoundingClientRect();
+    const line = lineBox(rect, a.parentNode);
+    setCard({ a, person, by: a.dataset.by, at: a.dataset.at, box: { left: Math.max(0, Math.min(rect.left - wrap.left, wrap.width - 320)), top: line.bottom - wrap.top + 4 } });
+  };
+  const hideCard = (delay = 150) => { clearTimeout(cardTimer.current); cardTimer.current = setTimeout(() => setCard(null), delay); };
+
+  // A tap or click anywhere else closes the person card
+  useEffect(() => {
+    if (!card) return undefined;
+    const close = (e) => { if (!e.target.closest?.('.vn-person-card, .vn-mention')) setCard(null); };
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [card]);
+
+  // ---------- 12. Attachments ----------
+  // The paperclip (12.0): with text selected it adds a link (9.1), otherwise it opens the file picker
+  const attachOrLink = () => {
+    const r = range.current;
+    if (r && !r.collapsed && ref.current.contains(r.commonAncestorContainer)) { openLinkDialog(); return; }
+    fileRef.current?.click();
+  };
+  const finishUpload = (el) => {
+    const tmp = document.createElement('div');
+    tmp.innerHTML = fileCardHtml({ name: el.dataset.name, ext: el.dataset.ext, size: Number(el.dataset.size), url: el.dataset.url });
+    el.replaceWith(tmp.firstChild);
+    save();
+  };
+  // The card goes where the cursor was, uploads (12.1), then shows the file (12.2); the cursor moves under it
+  const attachFile = (file) => {
+    if (!file) return;
+    restore();
+    const el = ref.current;
+    const sel = window.getSelection();
+    const b = blockOf(el, sel.anchorNode);
+    const dot = file.name.lastIndexOf('.');
+    const name = dot > 0 ? file.name.slice(0, dot) : file.name;
+    const ext = dot > 0 ? file.name.slice(dot + 1) : '';
+    const tmp = document.createElement('div');
+    tmp.innerHTML = fileCardHtml({ name, ext, size: file.size, uploading: true, url: URL.createObjectURL(file) });
+    const cardEl = tmp.firstChild;
+    const empty = b && !b.textContent.replace(/\u200b/g, '').trim() && b.nodeName === 'P';
+    if (empty) b.before(cardEl); else if (b) b.after(cardEl); else el.append(cardEl);
+    let next = cardEl.nextElementSibling;
+    if (!next) { next = document.createElement('p'); next.innerHTML = '<br>'; cardEl.after(next); }
+    range.current = place(next, 'start');
+    save();
+    setTimeout(() => { if (cardEl.isConnected) finishUpload(cardEl); }, 1400);
+  };
+  const removeFile = (cardEl) => {
+    const next = cardEl.nextElementSibling;
+    cardEl.remove();
+    ref.current.focus({ preventScroll: true });
+    if (next) range.current = place(next, 'start');
+    save();
+  };
+  const openFile = (cardEl) => {
+    if (cardEl.classList.contains('is-uploading')) return;
+    let url = cardEl.dataset.url;
+    if (!url) { url = samplePdfUrl(cardEl.dataset.name); cardEl.dataset.url = url; }
+    window.open(url, '_blank', 'noopener');
+    // Back in the note, the cursor waits on the line under the card
+    const next = cardEl.nextElementSibling;
+    if (next) { ref.current.focus({ preventScroll: true }); range.current = place(next, 'start'); }
+  };
 
   const restore = () => {
     const el = ref.current;
@@ -562,15 +749,34 @@ export function Editor({ note, noteId, onChange, onTour, onOpenNote, notesIndex,
           aria-label="Note"
           spellCheck
           onBeforeInput={() => { history.current.typing = true; }}
+          onBlur={() => setMention(null)}
+          onPointerOver={(e) => { const a = e.target.closest?.('.vn-mention'); if (a && e.pointerType === 'mouse') { clearTimeout(cardTimer.current); cardTimer.current = setTimeout(() => showCard(a), 200); } }}
+          onPointerOut={(e) => { if (e.target.closest?.('.vn-mention') && e.pointerType === 'mouse') hideCard(); }}
+          aria-controls={mention ? 'vn-mention-list' : undefined}
+          aria-activedescendant={mention && (initial.mentionHover ?? mention.active) >= 0 ? `vn-mention-list-${initial.mentionHover ?? mention.active}` : undefined}
           onInput={() => { autoformat(); save(); }}
           onKeyDown={(e) => {
-            if (checklistKey(e) || tableKey(e)) return;
+            const fileEl = e.target.closest?.('.vn-file');
+            if (fileEl && (e.key === 'Enter' || e.key === ' ')) {
+              e.preventDefault();
+              if (e.target.closest('.vn-file-remove')) removeFile(fileEl); else openFile(fileEl);
+              return;
+            }
+            if (mentionKey(e) || checklistKey(e) || tableKey(e)) return;
             if (!(e.metaKey || e.ctrlKey)) return;
             const k = e.key.toLowerCase();
             if (k === 'b' || k === 'i' || k === 'u') { e.preventDefault(); run({ b: 'bold', i: 'italic', u: 'underline' }[k]); }
             if (k === 'k') { e.preventDefault(); openLinkDialog(); }
           }}
           onClick={(e) => {
+            const fileEl = e.target.closest('.vn-file');
+            if (fileEl) {
+              e.preventDefault();
+              if (e.target.closest('.vn-file-remove')) removeFile(fileEl); else openFile(fileEl);
+              return;
+            }
+            const who = e.target.closest('.vn-mention');
+            if (who) { e.preventDefault(); showCard(who); return; }
             const box = e.target.closest('.vn-checkbox');
             if (box) {
               // Clicking the checkbox toggles it; clicking the text places the caret (8.0)
@@ -596,6 +802,27 @@ export function Editor({ note, noteId, onChange, onTour, onOpenNote, notesIndex,
             }
           }}
         />
+        {mention && (
+          <MentionList
+            id="vn-mention-list"
+            box={mention.box}
+            items={mention.items}
+            active={initial.mentionHover ?? mention.active}
+            onActive={(i) => setMention((m) => m && { ...m, active: i })}
+            onPick={pickMention}
+          />
+        )}
+        {card && (
+          <PersonCard
+            box={card.box}
+            person={card.person}
+            by={card.by}
+            at={card.at}
+            onEnter={() => clearTimeout(cardTimer.current)}
+            onLeave={() => hideCard()}
+          />
+        )}
+        <input ref={fileRef} type="file" hidden tabIndex={-1} aria-hidden="true" onChange={(e) => { attachFile(e.target.files?.[0]); e.target.value = ''; }} />
         <TableHandles wrapRef={wrapRef} cell={cell} onAction={tableAction} initialMenu={initial.tableMenu} key={cell ? 'cell' : 'none'} />
       </div>
       <div className="vn-editor-toolbar" role="toolbar" aria-label="Text formatting">
@@ -633,8 +860,8 @@ export function Editor({ note, noteId, onChange, onTour, onOpenNote, notesIndex,
         {FORMATS.map(([icon, label, command]) => (
           <ToolbarButton key={icon} icon={icon} label={label} active={!!state[command]} onPress={() => run(command)} Tip={Tip} />
         ))}
-        <ToolbarButton icon="table" label="Table" onPress={insertTable} Tip={Tip} forceHover={initial.hoverTable} />
-        <ToolbarButton icon="link" label="Link" onPress={openLinkDialog} Tip={Tip} forceHover={initial.hoverLink} />
+        <ToolbarButton icon="table" label="Table" onPress={insertTable} Tip={Tip} forceHover={initial.hoverTable} showTip={initial.hoverTable} />
+        <ToolbarButton icon="link" label={hasSelection ? 'Add link' : 'Attach file'} onPress={attachOrLink} Tip={Tip} forceHover={initial.hoverLink || initial.hoverAttach} showTip={initial.hoverLink} />
       </div>
       <LinkDialog
         isOpen={!!linkDialog}
