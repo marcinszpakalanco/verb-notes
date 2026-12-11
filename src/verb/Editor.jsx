@@ -634,7 +634,6 @@ export function Editor({ note, noteId, onChange, onTour, onOpenNote, notesIndex,
           <ToolbarButton key={icon} icon={icon} label={label} active={!!state[command]} onPress={() => run(command)} Tip={Tip} />
         ))}
         <ToolbarButton icon="table" label="Table" onPress={insertTable} Tip={Tip} forceHover={initial.hoverTable} />
-        <ToolbarButton icon="image" label="Image" Tip={Tip} />
         <ToolbarButton icon="link" label="Link" onPress={openLinkDialog} Tip={Tip} forceHover={initial.hoverLink} />
       </div>
       <LinkDialog
