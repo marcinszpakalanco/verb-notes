@@ -6,17 +6,15 @@ import {
 import { Icon } from './icons.jsx';
 import { LogoJewel } from './Logo.jsx';
 import { Onboarding } from './Onboarding.jsx';
-import { Editor, MarkdownView, markdownTitle, markdownToHtml, noteToMarkdown } from './Editor.jsx';
+import { Editor } from './Editor.jsx';
 import {
   NOTE_DATE, SPECIAL_COPY, collaborators, edgeNotes, folders as FOLDERS, me, moreFolders, notes as NOTES, recentNotes, specialFolders, workspaces,
 } from './data.js';
 
 const cx = (...a) => a.filter(Boolean).join(' ');
 const focusRing = ({ isFocusVisible }) => (isFocusVisible ? 'effect-focus-neutral' : '');
-const FOLDER_LIMIT = 12; // the tree ends with View more past this many folders (5.6)
-const PRIVATE_NOTES_LIMIT = 6; // and Private past this many loose notes (5.2)
+const RAIL_FOLDERS = 12; // the collapsed rail shows this many folders
 const SPECIAL_TOP_ROWS = 12; // Private longer than this moves the special block to the top (5.7)
-const NOTES_LIMIT = 20; // a folder lists this many notes, then View more
 
 // Every note of a folder and its subfolders; All holds every note of the tree
 const notesIn = (f) => [...(f.notes || []), ...(f.children || []).flatMap(notesIn)];
@@ -94,8 +92,11 @@ function WorkspaceSwitcher({ workspace, onSwitch, defaultOpen, forceHover, compa
           className={(s) => cx('vn-workspace-button', 'motion-feedback-hover', forceHover && 'is-hovered', compact && 'vn-workspace-button--compact', focusRing(s))}
         >
           <span className="vn-workspace-mark"><WorkspaceLogo workspace={workspace} /></span>
-          <span ref={labelRef} className="vn-workspace-name">{workspace.name}</span>
-          {open && <Icon name="chevron-up" className="vn-workspace-chevron" />}
+          {/* The chevron left of the name says it opens a list (07 Workspace switcher) */}
+          <span className="vn-workspace-label">
+            <Icon name="chevron-down-small" className="vn-workspace-chevron" />
+            <span ref={labelRef} className="vn-workspace-name">{workspace.name}</span>
+          </span>
         </Button>
       </Tip>
       <Popover placement="bottom start" offset={4} containerPadding={8} className="vn-menu-popover vn-menu-popover--workspaces motion-enter-pop motion-exit-pop">
@@ -151,10 +152,6 @@ const TRASH_ACTIONS = [
   { id: 'restore-all', label: 'Restore all', icon: 'restore' },
 ];
 // The view of a note (6.3), from the more button of the top bar
-const VIEW_ACTIONS = [
-  { id: 'rich', label: 'Rich text', icon: 'text' },
-  { id: 'markdown', label: 'Markdown', icon: 'code' },
-];
 
 function MenuItems({ items, selected }) {
   return items.map((a) => (
@@ -276,11 +273,9 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
   const [fade, setFade] = useState(false);
   const showAdd = !isDesktop || foldersHover || state.force === 'folders';
   const openNote = state.noteId && notes[state.noteId];
-  const notePath = openNote ? (tree[openNote.folder]?.path || []) : [];
-  const noteInView = notePath.length > 0 && notePath.every((n) => state.expanded.includes(n.id));
-  const isSelectedFolder = (id) => state.selectedFolder === id
-    // a note opened from Recent marks its folder (6.0); not a special folder, and not when the tree shows the note itself
-    || (!state.selectedFolder && openNote && openNote.folder === id && !noteInView && !tree[id]?.node.icon);
+  // With a note open only the note is highlighted, never its folder (6.0, 6.2); a folder is highlighted only when it is
+  // what the main area shows
+  const isSelectedFolder = (id) => !openNote && state.selectedFolder === id;
 
   // The tree scrolls and fades out at its bottom edge when it is longer than the space (5.5)
   useEffect(() => {
@@ -348,11 +343,8 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
     if (isOpen) {
       (f.children || []).forEach((c) => rows.push(...nodeRows(c, depth + 1, false)));
       const list = f.virtual ? allNotes(state.folders) : f.notes || [];
-      const limit = f.id === 'private' ? (state.showAllPrivate ? Infinity : PRIVATE_NOTES_LIMIT) : (state.showAllIn.includes(f.id) ? Infinity : NOTES_LIMIT);
-      list.slice(0, limit).forEach((id) => rows.push(noteRow(id, depth + 1)));
-      if (list.length > limit) {
-        rows.push(<ViewMore key={`more-${f.id}`} depth={depth + 1} onPress={() => (f.id === 'private' ? set({ showAllPrivate: true }) : set((s) => ({ showAllIn: [...s.showAllIn, f.id] })))} />);
-      }
+      // Every note is listed; a long list scrolls under the fade (5.5, 5.6), there is no View more
+      list.forEach((id) => rows.push(noteRow(id, depth + 1)));
     }
     if (state.newFolder && state.newFolder.parent === f.id) {
       rows.push(<NameField key={`new-${f.id}`} depth={depth + 1} onSave={(n) => actions.addFolder(n, f.id)} onCancel={() => set({ newFolder: null })} />);
@@ -360,8 +352,6 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
     return rows;
   };
 
-  const visibleFolders = state.showAllFolders ? state.folders : state.folders.slice(0, FOLDER_LIMIT);
-  const hiddenFolders = state.folders.length - visibleFolders.length;
   const specialRows = state.special.flatMap((s) => nodeRows(s, 0, true));
   // Private holding a long tree moves the special block to the top, and the folder tree scrolls out of view (5.2, 5.7)
   const specialTop = state.expanded.includes('private') && specialRows.length > SPECIAL_TOP_ROWS;
@@ -374,8 +364,21 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
     scrollRef.current.scrollTop = specialRef.current.offsetTop - scrollRef.current.offsetTop;
   }, [specialTop]);
 
+  // The special folders block scrolls on its own at the bottom and fades out when there is more below (5.0, 5.2)
+  const [specialFade, setSpecialFade] = useState(false);
+  useEffect(() => {
+    const el = specialRef.current;
+    if (!el || specialTop) { setSpecialFade(false); return undefined; }
+    const check = () => setSpecialFade(el.scrollHeight - el.scrollTop - el.clientHeight > 1);
+    check();
+    el.addEventListener('scroll', check);
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => { el.removeEventListener('scroll', check); ro.disconnect(); };
+  });
+
   const special = (
-    <section ref={specialRef} className={cx('vn-nav-group', 'vn-nav-group--special', specialTop && 'is-top')} aria-label="Special folders">
+    <section ref={specialRef} className={cx('vn-nav-group', 'vn-nav-group--special', specialTop && 'is-top', specialFade && 'has-fade')} aria-label="Special folders">
       <div className="vn-nav-list">{specialRows}</div>
     </section>
   );
@@ -416,8 +419,7 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
                 <IconButton icon="plus" label="Add folder" size={20} iconSize={12} square onPress={() => actions.startNewFolder(null)} className={cx('vn-nav-add', showAdd && 'is-visible')} />
               </div>
               <div className="vn-nav-list">
-                {visibleFolders.flatMap((f) => nodeRows(f, 0, false))}
-                {hiddenFolders > 0 && <ViewMore onPress={() => set({ showAllFolders: true })} />}
+                {state.folders.flatMap((f) => nodeRows(f, 0, false))}
                 {state.newFolder && state.newFolder.parent === null && (
                   <NameField key="new-root" onSave={(n) => actions.addFolder(n, null)} onCancel={() => set({ newFolder: null })} />
                 )}
@@ -432,17 +434,6 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
   );
 }
 
-// The last row of a long tree (5.6): shows the rest
-function ViewMore({ depth = 0, onPress }) {
-  return (
-    <div className="vn-row is-quiet" style={{ '--depth': depth }}>
-      <Button className={(s) => cx('vn-row-button', 'vn-row-button--more', 'motion-feedback-hover', focusRing(s))} onPress={onPress}>
-        <span className="vn-row-icon"><Icon name="more" /></span>
-        <span className="vn-row-label">View more</span>
-      </Button>
-    </div>
-  );
-}
 
 // The collapsed sidebar (4.0 to 4.3): icons only, names in a tooltip to the right; desktop only
 function SidebarCollapsed({ ws }) {
@@ -475,7 +466,7 @@ function SidebarCollapsed({ ws }) {
           {state.recent.map((id) => item(`note:${id}`, 'file', notes[id].title, () => actions.openNote(id), state.noteId === id))}
         </div>
         <div className="vn-rail-group" role="group" aria-label="Folders">
-          {state.folders.filter((f) => f.inCollapsed !== false).slice(0, FOLDER_LIMIT).map((f) => item(`folder:${f.id}`, 'folder', f.name, () => actions.revealFolder(f.id)))}
+          {state.folders.filter((f) => f.inCollapsed !== false).slice(0, RAIL_FOLDERS).map((f) => item(`folder:${f.id}`, 'folder', f.name, () => actions.revealFolder(f.id)))}
         </div>
         <div className="vn-rail-group vn-rail-group--special" role="group" aria-label="Special folders">
           {state.special.map((s) => item(`special:${s.id}`, s.icon, s.name, () => actions.revealFolder(s.id)))}
@@ -525,33 +516,6 @@ function Breadcrumbs({ ws, className }) {
   );
 }
 
-// The more button of the top bar: Rich text or Markdown (6.3), right-aligned 4 px below; a bottom sheet on touch
-function ViewMenu({ ws }) {
-  const { state, set, actions, isDesktop } = ws;
-  if (!isDesktop) {
-    return (
-      <IconButton
-        icon="more-vertical"
-        label="More"
-        onPress={() => set({ sheet: state.noteId ? { label: 'View', items: VIEW_ACTIONS, onAction: actions.setView } : null })}
-      />
-    );
-  }
-  return (
-    <MenuTrigger defaultOpen={state.viewMenuOpen}>
-      <Tip label="More">
-        <Button aria-label="More" className={(s) => cx('vn-icon-button', 'vn-icon-button--40', 'motion-feedback-hover', focusRing(s))}>
-          <Icon name="more-vertical" />
-        </Button>
-      </Tip>
-      <Popover placement="bottom end" offset={4} className="vn-menu-popover vn-menu-popover--icons vn-menu-popover--view motion-enter-pop motion-exit-pop">
-        <Menu aria-label="View" autoFocus="first" className="vn-menu" disabledKeys={state.noteId ? [] : ['rich', 'markdown']} onAction={actions.setView}>
-          <MenuItems items={VIEW_ACTIONS} selected={state.view} />
-        </Menu>
-      </Popover>
-    </MenuTrigger>
-  );
-}
 
 function SearchBox() {
   const [focus, setFocus] = useState(null);
@@ -592,10 +556,9 @@ function TopBar({ ws }) {
           <>
             <IconButton icon="plus" label="New note" onPress={() => actions.newNote()} />
             <IconButton icon="share" label="Share" />
-            <IconButton icon="stars" label="Copilot" />
           </>
         )}
-        <ViewMenu ws={ws} />
+        {/* Copilot and the ⋯ view menu (Rich text / Markdown) are on hold for the next version */}
         <span className="vn-topbar-avatar">
           <span className="vn-avatar vn-avatar--32"><img src={me.avatar} alt={me.name} /></span>
         </span>
@@ -628,12 +591,11 @@ function NoteView({ ws }) {
       key={state.noteId}
       className="vn-note motion-enter-fade"
       aria-label={note.title}
-      tabIndex={state.view === 'markdown' ? 0 : undefined}
       // The fade keeps its opacity after it ends, which stops the text toolbar's background blur: drop it once done
       onAnimationEnd={(e) => { if (e.target === e.currentTarget) e.currentTarget.classList.remove('motion-enter-fade'); }}
     >
       {isMobile && <NoteMeta />}
-      <div className={cx('vn-note-content', state.view === 'markdown' && 'is-markdown')}>
+      <div className="vn-note-content">
         {!isDesktop && <Breadcrumbs ws={ws} className="vn-breadcrumbs--note" />}
         {copy && (
           <Banner
@@ -641,14 +603,8 @@ function NoteView({ ws }) {
             action={note.folder === 'trash' ? { label: 'Restore', onPress: () => actions.restoreNote(state.noteId) } : null}
           />
         )}
-        {state.view === 'markdown'
-          ? (
-            <MarkdownView
-              text={noteToMarkdown(note)}
-              onChange={(md) => actions.updateNote(state.noteId, { md, html: markdownToHtml(md), title: markdownTitle(md) })}
-            />
-          )
-          : (
+        {/* The Markdown view (6.3, 6.4) is on hold for the next version: notes open as rich text only */}
+        {(
             <Editor
               note={note}
               noteId={state.noteId}
@@ -729,9 +685,6 @@ export function Workspace({ initial = {} }) {
       renamingNote: null,
       sheet: null,
       view: 'rich',
-      showAllFolders: false,
-      showAllPrivate: false,
-      showAllIn: [],
       tooltip: null,
       force: null,
       workspaceName: null,
@@ -782,7 +735,7 @@ export function Workspace({ initial = {} }) {
       set((s) => {
         const folder = { id: newId('folder'), name };
         const folders = parent === null ? [...s.folders, folder] : mapTree(s.folders, parent, (f) => ({ ...f, children: [...(f.children || []), folder] }));
-        return { folders, newFolder: null, showAllFolders: parent === null ? true : s.showAllFolders };
+        return { folders, newFolder: null };
       });
     },
     renameFolder(id, name) { set((s) => ({ folders: mapTree(s.folders, id, (f) => ({ ...f, name })), renaming: null })); },
@@ -864,7 +817,6 @@ export function Workspace({ initial = {} }) {
       if (key === 'rename') set({ renaming: folder.id });
       if (key === 'delete') actions.deleteFolder(folder.id);
     },
-    setView(view) { set({ view, sheet: null, viewMenuOpen: false }); },
     replayTour() { set({ onboarding: 'intro' }); },
   }), []);
   const stateRef = useRef(state);
@@ -881,7 +833,6 @@ export function Workspace({ initial = {} }) {
       const f = tree[id]?.node;
       if (f) set({ sheet: { label: `${f.name} actions`, items: FOLDER_ACTIONS, onAction: (key) => actions.folderAction(key, f) } });
     }
-    if (kind === 'view') set({ sheet: { label: 'View', items: VIEW_ACTIONS, onAction: actions.setView } });
     if (kind === 'trash') set({ sheet: { label: 'Trash actions', items: TRASH_ACTIONS, onAction: actions.trashAction } });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

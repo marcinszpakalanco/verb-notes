@@ -66,6 +66,7 @@
   --vn-person-card-width: 320px;       /* 13.4 */
   --vn-table-menu-width: 208px;        /* 10.3, 10.4 */
   --vn-link-bar-url-max: 200px;        /* 9.6 */
+  --vn-workspace-chevron: #cbcbcb;     /* chevron-down-small left of the workspace name */
   --vn-tracking-12: -0.4px;
   --vn-tracking-14: -0.45px;
   --vn-tracking-16: -0.5px;
@@ -236,7 +237,8 @@
 .vn-workspace-mark { display: flex; align-items: center; justify-content: center; width: var(--size-32); height: var(--size-32); flex: none; }
 .vn-workspace-mark .vn-workspace-logo { width: var(--size-28); }
 .vn-workspace-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vn-workspace-chevron { color: var(--vn-text-primary); }
+.vn-workspace-label { display: flex; align-items: center; gap: var(--gap-6); min-width: 0; }
+.vn-workspace-chevron { flex: none; color: var(--vn-workspace-chevron); }
 
 .vn-sidebar-toggle { opacity: 0; color: var(--vn-icon-tertiary); }
 /* With the switcher open the name takes the whole header, 224 wide (3.1) */
@@ -248,6 +250,7 @@
 .vn-sidebar-tree { display: flex; flex: 1; flex-direction: column; gap: var(--gap-24); min-height: 0; overflow-x: clip; overflow-y: auto; }
 .vn-sidebar-tree.has-fade { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--size-40)), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - var(--size-40)), transparent); }
 .vn-nav-group--special { flex: none; max-height: 60%; overflow-x: clip; overflow-y: auto; }
+.vn-nav-group--special.has-fade { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--size-40)), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - var(--size-40)), transparent); }
 /* Private with a long tree: the block joins the scrolling list under Folders and opens scrolled to the top; Recent and
    Folders are one scroll up (5.2, 5.7) */
 .vn-nav-group--special.is-top { flex: none; min-height: 100%; max-height: none; overflow: visible; }
@@ -267,7 +270,7 @@
   gap: var(--gap-12);
   min-width: 0;
   height: var(--size-32);
-  padding: var(--gap-6) var(--gap-4) var(--gap-6) calc(var(--gap-12) + var(--depth) * var(--gap-12));
+  padding: var(--gap-6) var(--gap-4) var(--gap-6) calc(var(--gap-12) + var(--depth) * var(--gap-16)) /* 16 per level, as the Figma tree (6.1, 5.2) */;
   border: none;
   border-radius: var(--radius-control-l);
   background: transparent;
@@ -287,8 +290,6 @@
 .vn-row.is-selected .vn-row-button { color: var(--vn-text-primary); font-weight: var(--type-weight-medium); }
 .vn-row.is-selected .vn-row-icon { color: var(--vn-text-primary); }
 .vn-row.is-selected .vn-row-count { min-width: var(--size-24); height: var(--size-24); margin-right: var(--gap-0); padding: var(--gap-4) var(--gap-8); border-radius: var(--radius-control-full); background: var(--vn-opacity-04); color: var(--vn-text-secondary); text-align: center; }
-.vn-row-button--more { padding-block: var(--gap-10); color: var(--vn-text-quaternary); font-size: var(--type-size-12); line-height: var(--type-line-height-16); letter-spacing: var(--vn-tracking-12); }
-.vn-row-button--more .vn-row-icon { color: var(--vn-icon-tertiary); }
 
 /* The more button of a folder: in place of the count on hover, while its menu is open, and on the current folder on touch */
 .vn-row-more {
@@ -312,7 +313,7 @@
 .vn-row.has-menu:has(.vn-row-more[aria-expanded='true']) .vn-row-button { background: var(--vn-opacity-04); color: var(--vn-text-primary); }
 .vn-row-more[data-hovered] { background: var(--vn-opacity-04); }
 
-.vn-row--field { height: var(--size-32); gap: var(--gap-12); padding-inline: calc(var(--gap-12) + var(--depth) * var(--gap-12)) var(--gap-4); }
+.vn-row--field { height: var(--size-32); gap: var(--gap-12); padding-inline: calc(var(--gap-12) + var(--depth) * var(--gap-16)) /* 16 per level, as the Figma tree (6.1, 5.2) */ var(--gap-4); }
 .vn-row-input {
   flex: 1;
   min-width: 0;

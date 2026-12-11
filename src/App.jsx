@@ -55,15 +55,13 @@ const STATES = {
   'private-expanded': { noteId: 'p-team-2', expanded: ['private', 'p-team', 'p-investor', 'p-templates'] }, // 5.2
   'trash-empty': { emptySpecial: ['trash'], expanded: ['trash'], selectedFolder: 'trash', folderView: 'trash' }, // 5.3
   'private-empty': { emptySpecial: ['private'], expanded: ['private'], selectedFolder: 'private', folderView: 'private' }, // 5.4
-  'tree-long': { noteId: 'q2', longTree: true, showAllFolders: true, expanded: ['investor-updates'] }, // 5.5
-  'tree-view-more': { noteId: 'q2', longTree: true }, // 5.6
-  'private-long': { noteId: 'q2', expanded: ['private', 'p-team', 'p-investor', 'p-templates'], showAllPrivate: true }, // 5.7
+  'tree-long': { noteId: 'q2', longTree: true, expanded: ['investor-updates'] }, // 5.5
+  'tree-view-more': { noteId: 'q2', longTree: true, expanded: ['deal-notes'] }, // 5.6: long, scrolls under the fade
+  'private-long': { noteId: 'q2', expanded: ['private', 'p-team', 'p-investor', 'p-templates'] }, // 5.7
   // 6. Note: open, breadcrumbs, view mode
   'note-from-recent': { noteId: 'series-a' }, // 6.0
   'note-in-folders': { noteId: 'term-sheet', expanded: ['investor-updates', 'subfolder', 'series-a-folder'] }, // 6.1
   'note-breadcrumb-clicked': { noteId: 'term-sheet', expanded: ['investor-updates', 'subfolder', 'series-a-folder'], selectedFolder: 'subfolder' }, // 6.2
-  'note-view-menu': { noteId: 'series-a', viewMenuOpen: true, openSheet: 'view' }, // 6.3
-  'note-markdown': { noteId: 'series-a', view: 'markdown' }, // 6.4
   // 7. New note and text styles
   'new-note': { ...newNote(), select: 'start' }, // 7.0
   'new-note-typing': { ...newNote(['Sample header']), select: 'end' }, // 7.1

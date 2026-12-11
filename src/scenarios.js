@@ -57,18 +57,16 @@ export const scenarios = [
       { id: 'trash-empty', name: 'Trash: empty' },
       { id: 'private-empty', name: 'Private: empty' },
       { id: 'tree-long', name: 'Folder tree: long list' },
-      { id: 'tree-view-more', name: 'Folder tree: view more' },
+      { id: 'tree-view-more', name: 'Folder tree: long, scrolls' },
       { id: 'private-long', name: 'Private: long tree' },
     ],
   },
   {
-    group: '6. Note: open, breadcrumbs, view mode',
+    group: '6. Note: open, breadcrumbs',
     items: [
       { id: 'note-from-recent', name: 'Note open from Recent' },
       { id: 'note-in-folders', name: 'Note in folders: breadcrumbs' },
       { id: 'note-breadcrumb-clicked', name: 'Breadcrumb folder clicked' },
-      { id: 'note-view-menu', name: 'View menu: Rich text or Markdown' },
-      { id: 'note-markdown', name: 'Markdown view' },
     ],
   },
   {
