@@ -157,7 +157,7 @@ const VIEW_ACTIONS = [
 
 function MenuItems({ items, selected }) {
   return items.map((a) => (
-    <MenuItem key={a.id} id={a.id} textValue={a.label} className={(s) => cx('vn-menu-item', 'vn-menu-item--compact', a.danger && 'is-danger', focusRing(s))}>
+    <MenuItem key={a.id} id={a.id} textValue={a.label} className={(s) => cx('vn-menu-item', 'vn-menu-item--icon', a.danger && 'is-danger', focusRing(s))}>
       <Icon name={a.icon} />
       <span className={cx('vn-menu-item-label', selected === a.id && 'is-current')}>{a.label}</span>
     </MenuItem>
@@ -170,7 +170,7 @@ function RowMenu({ item, items, onAction, defaultOpen }) {
       <Button aria-label={`More for ${item.name}`} className={(s) => cx('vn-row-more', 'motion-feedback-hover', focusRing(s))}>
         <Icon name="more-vertical" />
       </Button>
-      <Popover placement="bottom end" offset={4} className="vn-menu-popover motion-enter-pop motion-exit-pop">
+      <Popover placement="bottom end" offset={4} className="vn-menu-popover vn-menu-popover--icons motion-enter-pop motion-exit-pop">
         <Menu aria-label={`${item.name} actions`} autoFocus="first" className="vn-menu" onAction={(key) => onAction(key, item)}>
           <MenuItems items={items} />
         </Menu>
@@ -530,7 +530,7 @@ function ViewMenu({ ws }) {
           <Icon name="more-vertical" />
         </Button>
       </Tip>
-      <Popover placement="bottom end" offset={4} className="vn-menu-popover vn-menu-popover--view motion-enter-pop motion-exit-pop">
+      <Popover placement="bottom end" offset={4} className="vn-menu-popover vn-menu-popover--icons vn-menu-popover--view motion-enter-pop motion-exit-pop">
         <Menu aria-label="View" autoFocus="first" className="vn-menu" disabledKeys={state.noteId ? [] : ['rich', 'markdown']} onAction={actions.setView}>
           <MenuItems items={VIEW_ACTIONS} selected={state.view} />
         </Menu>

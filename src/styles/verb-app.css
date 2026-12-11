@@ -32,12 +32,14 @@
   --vn-player-track: #ffffff52;        /* Opacity/32-inverted */
   --vn-home-indicator: #000000b8;      /* Opacity/72 */
   --vn-shadow-menu: 0 4px 12px #0000000d;          /* bottom 060 medium */
+  --vn-shadow-dropdown: 0 0 40px #0000001f;        /* the text style dropdown */
+  --vn-radius-menu: 10px;              /* menus with icons */
   --vn-shadow-toolbar: 0 20px 40px #0000001f;      /* bottom 070 loud */
   --vn-shadow-dialog: 0 0 6px #00000014;
   --vn-selection: #4d63fd33;           /* the selected text (7.3) */
   --vn-markdown-syntax: #cd3535;       /* the Markdown syntax lines (6.4) */
-  --vn-style-menu-width: 190px;        /* 7.4 */
-  --vn-view-menu-width: 130px;         /* 6.3 */
+  --vn-style-menu-width: 198px;        /* 7.4 */
+  --vn-view-menu-width: 136px;         /* 6.3 */
   --vn-toolbar-blur: 5px;             /* text-editor-02 background blur 2.5 */
   --vn-hairline: 0.5px;                /* the sheet's separators */
   --vn-tracking-12: -0.4px;
@@ -138,6 +140,8 @@
   padding: var(--gap-8) var(--gap-8) var(--gap-8) var(--gap-12);
   border-radius: var(--radius-control-l);
   color: var(--vn-text-secondary);
+  font-size: var(--type-size-14);
+  line-height: var(--type-line-height-18);
   letter-spacing: var(--vn-tracking-14);
   cursor: pointer;
   outline: none;
@@ -145,6 +149,15 @@
 .vn-menu-item .vn-icon { color: var(--vn-icon-secondary); }
 .vn-menu-item--workspace { gap: var(--gap-12); padding-block: var(--gap-10); color: var(--vn-text-primary); }
 .vn-menu-item--compact { padding-block: var(--gap-6); }
+/* Figma "menus" with icons (3.4, 5.1, 6.3, the note menu): 40 tall, 12 inside, icon 16, a gap of 12, text 16 */
+.vn-menu-popover--icons { min-width: 0; border-radius: var(--vn-radius-menu); }
+.vn-menu-item--icon { gap: var(--gap-12); min-height: var(--size-40); padding: var(--gap-0) var(--gap-12); font-size: var(--type-size-16); line-height: var(--type-line-height-20); letter-spacing: var(--vn-tracking-16); }
+.vn-menu-item--icon.is-danger[data-hovered], .vn-menu-item--icon.is-danger[data-focused] { background: var(--color-fill-tertiary-danger-hover); color: var(--vn-text-critical); }
+/* Figma "dropdown" of the text styles (7.4): no border, a soft all-round shadow, 40 tall rows of 14 */
+.vn-menu-popover--dropdown { border: none; box-shadow: var(--vn-shadow-dropdown); }
+.vn-menu-item--style { min-height: var(--size-40); padding: var(--gap-10) var(--gap-12); }
+.vn-menu-item--style[data-hovered] .vn-style-key, .vn-menu-item--style[data-focused] .vn-style-key, .vn-menu-item--style[data-selected] .vn-style-key { color: var(--vn-text-primary); }
+.vn-menu-item--style[data-selected] { color: var(--vn-text-primary); }
 .vn-menu-item[data-hovered], .vn-menu-item[data-focused] { background: var(--vn-opacity-04); color: var(--vn-text-primary); }
 .vn-menu-item.is-danger, .vn-menu-item.is-danger .vn-icon { color: var(--vn-text-critical); }
 .vn-menu-item-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -450,7 +463,7 @@
 .vn-editor-toolbar .vn-icon-button.is-active { background: var(--vn-opacity-08); color: var(--vn-text-primary); }
 .vn-menu-popover--styles { width: var(--vn-style-menu-width); }
 .vn-menu-popover--view { min-width: var(--vn-view-menu-width); }
-.vn-style-key { color: var(--vn-text-quaternary); font-family: inherit; font-size: var(--type-size-12); }
+.vn-style-key { color: var(--vn-text-quaternary); font-family: inherit; font-size: var(--type-size-14); line-height: var(--type-line-height-18); }
 
 /* ---------- Markdown view (6.4) ---------- */
 .vn-note-content.is-markdown { width: min(var(--vn-note-width), 100%); }

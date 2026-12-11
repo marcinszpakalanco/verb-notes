@@ -234,7 +234,7 @@ export function Editor({ note, noteId, onChange, onTour, select, styleMenuOpen, 
             <span>{style.label}</span>
             <Icon name="chevron-down" />
           </Button>
-          <Popover placement="top start" offset={4} className="vn-menu-popover vn-menu-popover--styles motion-enter-pop motion-exit-pop">
+          <Popover placement="top start" offset={4} className="vn-menu-popover vn-menu-popover--dropdown vn-menu-popover--styles motion-enter-pop motion-exit-pop">
             <Menu
               aria-label="Text styles"
               autoFocus="first"
@@ -248,7 +248,7 @@ export function Editor({ note, noteId, onChange, onTour, select, styleMenuOpen, 
               }}
             >
               {TEXT_STYLES.map((t) => (
-                <MenuItem key={t.tag} id={t.tag} textValue={t.label} className={(s) => cx('vn-menu-item', 'vn-menu-item--compact', focusRing(s))}>
+                <MenuItem key={t.tag} id={t.tag} textValue={t.label} className={(s) => cx('vn-menu-item', 'vn-menu-item--style', focusRing(s))}>
                   {({ isSelected }) => (
                     <>
                       <span className={cx('vn-menu-item-label', isSelected && 'is-current')}>{t.label}</span>
