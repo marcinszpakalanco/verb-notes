@@ -29,7 +29,7 @@ export function noteToHtml(note) {
 
 // The same note as Markdown (6.4): the note's own Markdown, or one made from its text
 export function noteToMarkdown(note) {
-  if (note.md && note.html == null) return note.md;
+  if (note.md != null) return note.md; // written in Markdown, or the note's own Markdown not yet edited as rich text
   const div = document.createElement('div');
   div.innerHTML = noteToHtml(note);
   const inline = (node) => Array.from(node.childNodes).map((n) => {
@@ -54,16 +54,71 @@ export function noteToMarkdown(note) {
   }).join('\n\n');
 }
 
-// 6.4: the Markdown in a monospace font, the syntax lines (headings, the table header) in the syntax colour
-export function MarkdownView({ text }) {
+// Markdown back to the note's rich text: headings, lists, paragraphs (lines kept), bold, italic, strike, underline, links
+export function markdownToHtml(md) {
+  const inline = (t) => esc(t)
+    .replace(/&lt;u&gt;(.*?)&lt;\/u&gt;/g, '<u>$1</u>')
+    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+    .replace(/~~(.+?)~~/g, '<s>$1</s>')
+    .replace(/(^|[^*])\*([^*]+)\*/g, '$1<i>$2</i>')
+    .replace(/\[([^\]]+)\]\(#tour\)/g, '<a href="#tour" data-action="tour" class="vn-inline-link">$1</a>')
+    .replace(/\[([^\]]+)\]\(([^)]*)\)/g, '<a href="$2">$1</a>');
+  const out = [];
+  let para = [];
+  let list = null;
+  const flush = () => {
+    if (para.length) { out.push(`<p>${para.map(inline).join('<br>')}</p>`); para = []; }
+    if (list) { out.push(`<${list.tag}>${list.items.map((i) => `<li>${inline(i)}</li>`).join('')}</${list.tag}>`); list = null; }
+  };
+  md.split('\n').forEach((line) => {
+    const h = /^(#{1,6})\s+(.*)$/.exec(line);
+    const ul = /^[-*]\s+(.*)$/.exec(line);
+    const ol = /^\d+\.\s+(.*)$/.exec(line);
+    if (!line.trim()) { flush(); return; }
+    if (h) { flush(); out.push(`<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`); return; }
+    if (ul || ol) {
+      const tag = ul ? 'ul' : 'ol';
+      if (para.length) { out.push(`<p>${para.map(inline).join('<br>')}</p>`); para = []; }
+      if (list && list.tag !== tag) flush();
+      if (!list) list = { tag, items: [] };
+      list.items.push((ul || ol)[1]);
+      return;
+    }
+    if (list) flush();
+    para.push(line);
+  });
+  flush();
+  return out.join('') || '<p><br></p>';
+}
+
+// The title of a note written in Markdown: its first line without the syntax
+export const markdownTitle = (md) => (md.split('\n').find((l) => l.trim()) || '')
+  .replace(/^#{1,6}\s+|^[-*]\s+|^\d+\.\s+/, '').replace(/\*\*|~~|<\/?u>/g, '').trim() || 'Untitled';
+
+const highlight = (text) => {
   const lines = text.split('\n');
+  return lines.map((line, i) => {
+    const syntax = /^#{1,6} /.test(line) || (/^\|/.test(line) && /^\|[-| ]+\|$/.test(lines[i + 1] || ''));
+    return <span key={i} className={syntax ? 'vn-md-syntax' : undefined}>{line}{'\n'}</span>;
+  });
+};
+
+// 6.4: the note as Markdown, editable. A text field over the same text drawn with its syntax colours (headings, a table
+// header), so the colours stay while the person types; the rich text follows on every change.
+export function MarkdownView({ text, onChange }) {
+  const ref = useRef(null);
   return (
-    <pre className="vn-markdown" aria-label="Markdown">
-      {lines.map((line, i) => {
-        const syntax = /^#{1,6} /.test(line) || (/^\|/.test(line) && /^\|[-| ]+\|$/.test(lines[i + 1] || ''));
-        return <span key={i} className={syntax ? 'vn-md-syntax' : undefined}>{line}{'\n'}</span>;
-      })}
-    </pre>
+    <div className="vn-markdown-edit">
+      <pre className="vn-markdown" aria-hidden="true">{highlight(text)}{' '}</pre>
+      <textarea
+        ref={ref}
+        className="vn-markdown vn-markdown-input"
+        aria-label="Note in Markdown"
+        spellCheck={false}
+        value={text}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </div>
   );
 }
 
@@ -137,7 +192,7 @@ export function Editor({ note, noteId, onChange, onTour, select, styleMenuOpen, 
   const save = () => {
     const el = ref.current;
     const title = (el.firstElementChild?.textContent || el.textContent || '').trim();
-    onChange({ html: el.innerHTML, title: title || 'Untitled' });
+    onChange({ html: el.innerHTML, title: title || 'Untitled', md: undefined });
   };
   // The toolbar takes the focus on press: put the selection back, then run the command
   const run = (command, value) => {

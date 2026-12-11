@@ -6,7 +6,7 @@ import {
 import { Icon } from './icons.jsx';
 import { LogoJewel } from './Logo.jsx';
 import { Onboarding } from './Onboarding.jsx';
-import { Editor, MarkdownView, noteToMarkdown } from './Editor.jsx';
+import { Editor, MarkdownView, markdownTitle, markdownToHtml, noteToMarkdown } from './Editor.jsx';
 import {
   NOTE_DATE, SPECIAL_COPY, collaborators, folders as FOLDERS, me, moreFolders, notes as NOTES, recentNotes, specialFolders, workspaces,
 } from './data.js';
@@ -607,7 +607,12 @@ function NoteView({ ws }) {
           />
         )}
         {state.view === 'markdown'
-          ? <MarkdownView text={noteToMarkdown(note)} />
+          ? (
+            <MarkdownView
+              text={noteToMarkdown(note)}
+              onChange={(md) => actions.updateNote(state.noteId, { md, html: markdownToHtml(md), title: markdownTitle(md) })}
+            />
+          )
           : (
             <Editor
               note={note}

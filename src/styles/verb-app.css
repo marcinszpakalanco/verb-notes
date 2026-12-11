@@ -453,6 +453,11 @@
 .vn-note-content.is-markdown { width: min(var(--vn-note-width), 100%); }
 .vn-markdown { margin: var(--gap-0); color: var(--vn-text-secondary); font-family: var(--type-family-mono); font-size: var(--type-size-14); line-height: var(--type-line-height-18); white-space: pre-wrap; word-break: break-word; }
 .vn-md-syntax { color: var(--vn-markdown-syntax); }
+/* Editable: the text field lies over the coloured copy, same font and wrapping, its own text transparent (6.4) */
+.vn-markdown-edit { display: grid; padding-bottom: var(--gap-80); }
+.vn-markdown-edit > * { grid-area: 1 / 1; }
+.vn-markdown-input { width: 100%; height: 100%; padding: var(--gap-0); border: none; background: transparent; color: transparent; caret-color: var(--vn-text-interactive); resize: none; overflow: hidden; outline: none; }
+.vn-markdown-input::selection { background: var(--vn-selection); color: transparent; }
 .vn-inline-link { display: inline; padding: var(--gap-0); border: none; border-radius: var(--radius-control-m); background: none; color: var(--vn-text-interactive); font: inherit; letter-spacing: inherit; cursor: pointer; }
 .vn-inline-link[data-hovered] { text-decoration: underline; }
 
@@ -564,3 +569,5 @@
   .vn-player-buttons .vn-player-speed { display: none; }
   .vn-editor-toolbar { max-width: calc(100% - var(--gap-24)); overflow-x: auto; }
 }
+/* A quiet frame around the Markdown field while it has the focus (WCAG 2.4.7) */
+.vn-markdown-input:focus-visible { border-radius: var(--radius-control-s); box-shadow: 0 0 0 var(--gap-8) var(--color-surface-default), 0 0 0 calc(var(--gap-8) + var(--stroke-default)) var(--vn-border-16); }
