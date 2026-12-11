@@ -3,7 +3,6 @@ import { Heading, Link } from 'react-aria-components';
 import { LogoJewel } from '../verb/Logo.jsx';
 import { SocialSignInButton } from '../serenity/SocialSignInButton.jsx';
 import collageDesktop from '../assets/login-collage-desktop.png';
-import collageTouch from '../assets/login-collage-touch.png';
 import appShot from '../assets/login-app-screenshot.png';
 
 // 1. Log in (Figma 1.0 Log in, 1.1 Account without access).
@@ -43,8 +42,7 @@ export function LogIn({ go, variant = 'default', isSigningIn = false }) {
         <LogoJewel />
       </header>
       <div className="vn-login-cover" aria-hidden="true">
-        <img className="vn-login-cover-bg vn-login-cover-bg--desktop" src={collageDesktop} alt="" />
-        <img className="vn-login-cover-bg vn-login-cover-bg--touch" src={collageTouch} alt="" />
+        <img className="vn-login-cover-bg" src={collageDesktop} alt="" />
         <img className="vn-login-cover-app" src={appShot} alt="" />
         <span className="vn-login-cover-fade" />
       </div>

@@ -11,6 +11,7 @@
   --vn-login-content-width: 440px;        /* 1.0 Default, content */
   --vn-login-app-width: 1536px;           /* 1.0 Default, the app inside the cover */
   --vn-login-app-height: 996px;
+  --vn-login-app-ratio: 1536 / 996;
   --vn-login-app-inset-x: 80px;
   --vn-login-app-inset-y: 68px;
   --vn-login-app-touch-width: 700px;      /* 1.0.a Tablet 768 and 1.0.b Mobile 390 */
@@ -21,12 +22,8 @@
   --vn-login-fade: 168px;
 }
 
-[data-theme='dark'] {
-  --vn-content-primary: var(--color-text-primary);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) { --vn-content-primary: var(--color-text-primary); }
-}
+/* Verb Notes is Light only (Marcin, Dec 11, 2026): no Dark mode is planned. */
+:root { color-scheme: light; }
 
 /* logo: jewel */
 .vn-logo-jewel { display: inline-flex; width: var(--size-24); padding: var(--gap-0); }
@@ -54,7 +51,6 @@
 .srn-social-button[data-pending] { cursor: default; background-image: none; }
 .srn-social-button[data-disabled] { cursor: default; }
 .srn-social-button[data-disabled] .vn-media-icon { opacity: var(--opacity-disabled); }
-[data-theme='dark'] .srn-social-button { color: var(--color-text-oninverse-default); }
 
 /* 1. Log in */
 .vn-login {
@@ -102,15 +98,19 @@
   border-radius: var(--radius-container-xl);
 }
 .vn-login-cover-bg { position: absolute; inset: var(--gap-0); width: 100%; height: 100%; object-fit: cover; }
-.vn-login-cover-bg--touch, .vn-login-cover-fade { display: none; }
+.vn-login-cover-fade { display: none; }
+/* The product screen, whole and centred in the cover (Marcin, Dec 11, 2026; the Figma frame crops it on the right) */
 .vn-login-cover-app {
   position: absolute;
-  left: var(--vn-login-app-inset-x);
-  top: var(--vn-login-app-inset-y);
-  width: var(--vn-login-app-width);
-  height: var(--vn-login-app-height);
+  left: 50%;
+  top: 50%;
+  width: calc(100% - 2 * var(--vn-login-app-inset-x));
+  height: auto;
+  aspect-ratio: var(--vn-login-app-ratio);
   max-width: none;
-  object-fit: cover;
+  max-height: calc(100% - 2 * var(--vn-login-app-inset-y));
+  object-fit: contain;
+  transform: translate(-50%, -50%);
 }
 
 /* Tablet (Figma 1.0.a Tablet 768): the cover across the top, the text below */
@@ -130,13 +130,13 @@
     width: var(--size-480);
     padding-block-end: var(--gap-48);
   }
-  .vn-login-cover-bg--desktop { display: none; }
-  .vn-login-cover-bg--touch { display: block; }
   .vn-login-cover-app {
     left: 50%;
     top: var(--vn-login-app-inset-y);
     width: var(--vn-login-app-touch-width);
     height: var(--vn-login-app-touch-height);
+    max-height: none;
+    object-fit: cover;
     transform: translateX(-50%);
   }
   .vn-login-cover-fade {

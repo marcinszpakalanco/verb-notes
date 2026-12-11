@@ -11,7 +11,7 @@ import { prototype, scenarios } from './scenarios.js';
 import { App, SCREENS } from './App.jsx';
 
 // The address: ?screen=<id> opens a scenario, &w=390 to 1024 sets the width, &bare=1 shows the screen alone (user tests,
-// recordings, the QA), &theme=dark shows the Dark mode.
-const theme = new URLSearchParams(location.search).get('theme');
-if (theme) document.documentElement.dataset.theme = theme;
+// recordings, the QA).
+// Verb Notes is Light only (Marcin, Dec 11, 2026): the Light mode whatever the system or &theme= says.
+document.documentElement.dataset.theme = 'light';
 createRoot(document.getElementById('root')).render(<Prototype prototype={prototype} scenarios={scenarios} App={App} screens={SCREENS} />);
