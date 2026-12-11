@@ -417,8 +417,10 @@
   backdrop-filter: blur(var(--vn-toolbar-blur));
   -webkit-backdrop-filter: blur(var(--vn-toolbar-blur));
 }
-.vn-style-button { display: flex; align-items: center; gap: var(--gap-6); height: var(--size-32); padding-inline: var(--gap-12) var(--gap-8); border: none; border-radius: var(--radius-control-l); background: transparent; color: var(--vn-text-tertiary); font: inherit; letter-spacing: var(--vn-tracking-14); cursor: pointer; }
+.vn-style-button { display: flex; align-items: center; gap: var(--gap-6); height: var(--size-32); padding-inline: var(--gap-12) var(--gap-8); border: none; border-radius: var(--radius-control-full); background: transparent; color: var(--vn-text-tertiary); font: inherit; letter-spacing: var(--vn-tracking-14); cursor: pointer; }
 .vn-style-button .vn-icon { color: var(--vn-icon-secondary); }
+/* Every item of the text toolbar is full rounded, the Body button and the icon buttons alike */
+.vn-editor-toolbar .vn-icon-button { border-radius: var(--radius-control-full); }
 .vn-style-button[data-hovered] { background: var(--vn-opacity-04); color: var(--vn-text-primary); }
 
 /* ---------- Overlays: scrim, drawer, bottom sheet, dialog ---------- */
