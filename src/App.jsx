@@ -4,6 +4,18 @@ import { Workspace } from './verb/Workspace.jsx';
 
 // The states the app opens in, one per scenario (Figma frame in the comment). Below 1024 the sidebar is a drawer, so the
 // collapsed-sidebar states (4.x, desktop only) open with the note and the drawer closed there.
+// Section 7 starts from a new note in Deal notes; lines: its paragraphs, first: the tag of its first line
+const WRITING = "Investing in startups offers the potential for outsized returns, but it demands patience, conviction, and a high tolerance for uncertainty. Unlike public markets, where information is abundant and liquidity is immediate, early-stage investing requires backing teams and ideas long before product-market fit is proven. The best venture investors don't just provide capital — they bring networks, operational insight, and strategic guidance that help founders navigate the chaotic early years. Diversification across a portfolio of bets is essential, since most startups will fail, and returns tend to follow a power-law distribution where a single breakout company can define an entire fund's performance. For those willing to embrace the risk, startup investing remains one of the most dynamic ways to participate in innovation and long-term value creation.";
+function newNote(lines = [], first = 'p') {
+  const html = lines.length ? lines.map((l, i) => (i === 0 ? `<${first}>${l}</${first}>` : `<p>${l}</p>`)).join('') : '<p><br></p>';
+  const title = lines.length ? lines[0].replace(/<[^>]+>/g, '') : 'Untitled';
+  return {
+    notes: { new: { title, folder: 'deal-notes', html, body: [] } },
+    recent: ['new', 'series-a', 'q2', 'investor-update', 'pricing'],
+    noteId: 'new',
+    bump: 'deal-notes',
+  };
+}
 const firstLogin = { recent: ['welcome'], noteId: 'welcome' };
 const STATES = {
   // 2. Onboarding
@@ -14,7 +26,7 @@ const STATES = {
   'dashboard-switcher': { switcherOpen: true }, // 3.1
   'dashboard-add-folder': { force: 'folders' }, // 3.2
   'dashboard-new-folder': { newFolder: { parent: null } }, // 3.3
-  'dashboard-folder-menu': { folderMenu: 'meeting-notes', folderSheet: 'meeting-notes', currentFolder: 'meeting-notes', drawerOpen: true }, // 3.4
+  'dashboard-folder-menu': { folderMenu: 'meeting-notes', openSheet: 'folder:meeting-notes', selectedFolder: 'meeting-notes', drawerOpen: true }, // 3.4
   'dashboard-switcher-hover': { force: 'workspace' }, // 3.5
   'dashboard-long-name': { workspaceName: 'Startups Investment Club' }, // 3.6
   // 4. Collapsed sidebar
@@ -24,6 +36,28 @@ const STATES = {
   'sidebar-collapsed-special-tooltip': { sidebar: 'collapsed', noteId: 'q2', tooltip: 'special:trash' }, // 4.3
   'sidebar-folder-opened': { noteId: 'q2', expanded: ['investor-updates'] }, // 4.4
   'sidebar-special-opened': { noteId: 'q2', expanded: ['trash'] }, // 4.5
+  // 5. Special folders
+  'trash-expanded': { noteId: 'trash-2', expanded: ['trash'] }, // 5.0
+  'trash-menu': { noteId: 'trash-2', expanded: ['trash'], trashMenu: true, openSheet: 'trash', drawerOpen: true }, // 5.1
+  'private-expanded': { noteId: 'p-team-2', expanded: ['private', 'p-team', 'p-investor', 'p-templates'] }, // 5.2
+  'trash-empty': { emptySpecial: ['trash'], expanded: ['trash'], selectedFolder: 'trash', folderView: 'trash' }, // 5.3
+  'private-empty': { emptySpecial: ['private'], expanded: ['private'], selectedFolder: 'private', folderView: 'private' }, // 5.4
+  'tree-long': { noteId: 'q2', longTree: true, showAllFolders: true, expanded: ['investor-updates'] }, // 5.5
+  'tree-view-more': { noteId: 'q2', longTree: true }, // 5.6
+  'private-long': { noteId: 'q2', expanded: ['private', 'p-team', 'p-investor', 'p-templates'], showAllPrivate: true }, // 5.7
+  // 6. Note: open, breadcrumbs, view mode
+  'note-from-recent': { noteId: 'series-a' }, // 6.0
+  'note-in-folders': { noteId: 'term-sheet', expanded: ['investor-updates', 'subfolder', 'series-a-folder'] }, // 6.1
+  'note-breadcrumb-clicked': { noteId: 'term-sheet', expanded: ['investor-updates', 'subfolder', 'series-a-folder'], selectedFolder: 'subfolder' }, // 6.2
+  'note-view-menu': { noteId: 'series-a', viewMenuOpen: true, openSheet: 'view' }, // 6.3
+  'note-markdown': { noteId: 'series-a', view: 'markdown' }, // 6.4
+  // 7. New note and text styles
+  'new-note': { ...newNote(), select: 'start' }, // 7.0
+  'new-note-typing': { ...newNote(['Sample header']), select: 'end' }, // 7.1
+  'new-note-writing': { ...newNote(['Sample header', WRITING]), select: 'end' }, // 7.2
+  'new-note-bold': { ...newNote(['<b>Sample header</b>', WRITING]), select: 'first' }, // 7.3
+  'new-note-styles': { ...newNote(['Sample header', WRITING]), select: 'first', styleMenuOpen: true }, // 7.4
+  'new-note-title': { ...newNote(['Sample header', WRITING], 'h1'), select: 'first' }, // 7.5
 };
 
 // The screens of the prototype: one entry per screen and per state. Its id is the id of a scenario in src/scenarios.js and what ?screen= opens.

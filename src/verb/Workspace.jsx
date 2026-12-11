@@ -6,14 +6,18 @@ import {
 import { Icon } from './icons.jsx';
 import { LogoJewel } from './Logo.jsx';
 import { Onboarding } from './Onboarding.jsx';
+import { Editor, MarkdownView, noteToMarkdown } from './Editor.jsx';
 import {
-  NOTE_DATE, collaborators, folderName, folders as FOLDERS, me, notes as NOTES, recentNotes, specialFolders, workspaces,
+  NOTE_DATE, SPECIAL_COPY, collaborators, folders as FOLDERS, me, moreFolders, notes as NOTES, recentNotes, specialFolders, workspaces,
 } from './data.js';
 
 const cx = (...a) => a.filter(Boolean).join(' ');
 const focusRing = ({ isFocusVisible }) => (isFocusVisible ? 'effect-focus-neutral' : '');
+const FOLDER_LIMIT = 12; // the tree ends with View more past this many folders (5.6)
+const PRIVATE_NOTES_LIMIT = 6; // and Private past this many loose notes (5.2)
+const SPECIAL_TOP_ROWS = 12; // Private longer than this moves the special block to the top (5.7)
 
-// Desktop from 1024: the sidebar sits beside the note and collapses; below it is a drawer, menus on folders are a bottom sheet.
+// Desktop from 1024: the sidebar sits beside the note and collapses; below it is a drawer, menus are a bottom sheet.
 function useMedia(query) {
   const get = () => typeof window !== 'undefined' && window.matchMedia(query).matches;
   const [match, setMatch] = useState(get);
@@ -27,14 +31,17 @@ function useMedia(query) {
   return match;
 }
 
-// A tooltip in the Verb Notes style (Figma "Tooltip": black, 14 px, an arrow). Hover or keyboard focus shows it.
-function Tip({ label, children, placement = 'bottom', offset = 8, defaultOpen, isDisabled }) {
+// A tooltip in the Verb Notes style (Figma "Tooltip": black, 14 px, an arrow that touches the bubble)
+export function Tip({ label, children, placement = 'bottom', offset = 8, defaultOpen, isDisabled }) {
   return (
     <TooltipTrigger delay={500} closeDelay={0} defaultOpen={defaultOpen} isDisabled={isDisabled}>
       {children}
       <Tooltip placement={placement} offset={offset} className="vn-tooltip motion-enter-fade motion-exit-fade">
         <OverlayArrow className="vn-tooltip-arrow">
-          <svg width={12} height={6} viewBox="0 0 12 6" aria-hidden="true"><path d="M0 0 L6 6 L12 0" /></svg>
+          {({ placement: p }) => (p === 'left' || p === 'right'
+            // Sideways the arrow is 6 wide and 12 tall (Figma "triangle" 12 × 6)
+            ? <svg width={6} height={12} viewBox="0 0 6 12" aria-hidden="true"><path d={p === 'right' ? 'M6 0 L0 6 L6 12 Z' : 'M0 0 L6 6 L0 12 Z'} /></svg>
+            : <svg width={12} height={6} viewBox="0 0 12 6" aria-hidden="true"><path d={p === 'bottom' ? 'M0 6 L6 0 L12 6 Z' : 'M0 0 L6 6 L12 0 Z'} /></svg>)}
         </OverlayArrow>
         {label}
       </Tooltip>
@@ -42,7 +49,7 @@ function Tip({ label, children, placement = 'bottom', offset = 8, defaultOpen, i
   );
 }
 
-// Serenity "button: icon", ghost, 40 or 32, full rounded unless square; a tooltip names the action
+// Serenity "button: icon", ghost, 40, 32 or 20, full rounded unless square; a tooltip names the action
 function IconButton({ icon, label, size = 40, square, onPress, tip = true, tipPlacement = 'bottom', className, iconSize, ...props }) {
   const button = (
     <Button
@@ -117,52 +124,65 @@ function WorkspaceSwitcher({ workspace, onSwitch, defaultOpen, forceHover, compa
   );
 }
 
-// The folder actions: a menu 4 px below the more button on desktop (3.4), a bottom sheet on touch (3.4.b)
+// The actions of a row: a menu 4 px below its more button on desktop (3.4), a bottom sheet on touch (3.4.b)
 const FOLDER_ACTIONS = [
   { id: 'new-note', label: 'New note', icon: 'file' },
   { id: 'add-subfolder', label: 'Add subfolder', icon: 'folder' },
   { id: 'rename', label: 'Rename', icon: 'edit' },
   { id: 'delete', label: 'Delete', icon: 'trash', danger: true },
 ];
-
-// The note actions in Recent (the same more button as folders): Delete moves the note to Trash, so it can come back
+// Notes (Recent and the tree): Delete moves the note to Trash, so it can come back
 const NOTE_ACTIONS = [
   { id: 'rename', label: 'Rename', icon: 'edit' },
   { id: 'archive', label: 'Archive', icon: 'archive' },
   { id: 'delete', label: 'Delete', icon: 'trash', danger: true },
 ];
+// The Trash row (5.1)
+const TRASH_ACTIONS = [
+  { id: 'empty-trash', label: 'Empty trash', icon: 'trash', danger: true },
+  { id: 'restore-all', label: 'Restore all', icon: 'restore' },
+];
+// The view of a note (6.3), from the more button of the top bar
+const VIEW_ACTIONS = [
+  { id: 'rich', label: 'Rich text', icon: 'text' },
+  { id: 'markdown', label: 'Markdown', icon: 'code' },
+];
 
-function RowMenu({ folder, items = FOLDER_ACTIONS, onAction, defaultOpen, onOpenChange }) {
+function MenuItems({ items, selected }) {
+  return items.map((a) => (
+    <MenuItem key={a.id} id={a.id} textValue={a.label} className={(s) => cx('vn-menu-item', 'vn-menu-item--compact', a.danger && 'is-danger', focusRing(s))}>
+      <Icon name={a.icon} />
+      <span className={cx('vn-menu-item-label', selected === a.id && 'is-current')}>{a.label}</span>
+    </MenuItem>
+  ));
+}
+
+function RowMenu({ item, items, onAction, defaultOpen }) {
   return (
-    <MenuTrigger defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
-      <Button aria-label={`More for ${folder.name}`} className={(s) => cx('vn-row-more', 'motion-feedback-hover', focusRing(s))}>
+    <MenuTrigger defaultOpen={defaultOpen}>
+      <Button aria-label={`More for ${item.name}`} className={(s) => cx('vn-row-more', 'motion-feedback-hover', focusRing(s))}>
         <Icon name="more-vertical" />
       </Button>
       <Popover placement="bottom end" offset={4} className="vn-menu-popover motion-enter-pop motion-exit-pop">
-        <Menu aria-label={`${folder.name} actions`} autoFocus="first" className="vn-menu" onAction={(key) => onAction(key, folder)}>
-          {items.map((a) => (
-            <MenuItem key={a.id} id={a.id} textValue={a.label} className={(s) => cx('vn-menu-item', 'vn-menu-item--compact', a.danger && 'is-danger', focusRing(s))}>
-              <Icon name={a.icon} />
-              <span className="vn-menu-item-label">{a.label}</span>
-            </MenuItem>
-          ))}
+        <Menu aria-label={`${item.name} actions`} autoFocus="first" className="vn-menu" onAction={(key) => onAction(key, item)}>
+          <MenuItems items={items} />
         </Menu>
       </Popover>
     </MenuTrigger>
   );
 }
 
-function RowSheet({ folder, items = FOLDER_ACTIONS, onAction, onClose }) {
+function Sheet({ sheet, onClose }) {
   return (
-    <ModalOverlay isOpen={!!folder} onOpenChange={(o) => !o && onClose()} isDismissable className="vn-scrim vn-scrim--sheet motion-enter-scrim motion-exit-scrim">
+    <ModalOverlay isOpen={!!sheet} onOpenChange={(o) => !o && onClose()} isDismissable className="vn-scrim vn-scrim--sheet motion-enter-scrim motion-exit-scrim">
       <Modal className="vn-sheet motion-enter-sheet motion-exit-sheet">
-        <Dialog className="vn-sheet-dialog" aria-label={folder ? `${folder.name} actions` : 'Actions'}>
+        <Dialog className="vn-sheet-dialog" aria-label={sheet ? sheet.label : 'Actions'}>
           <div className="vn-sheet-handle" aria-hidden="true"><span /></div>
           <div className="vn-sheet-list">
-            {items.map((a, i) => (
+            {sheet?.items.map((a, i) => (
               <React.Fragment key={a.id}>
                 {i > 0 && <span className="vn-sheet-divider" aria-hidden="true" />}
-                <Button className={(s) => cx('vn-sheet-action', a.danger && 'is-danger', 'motion-feedback-hover', focusRing(s))} onPress={() => { onAction(a.id, folder); onClose(); }}>
+                <Button className={(s) => cx('vn-sheet-action', a.danger && 'is-danger', 'motion-feedback-hover', focusRing(s))} onPress={() => { onClose(); sheet.onAction(a.id); }}>
                   <Icon name={a.icon} size={24} />
                   <span>{a.label}</span>
                 </Button>
@@ -209,9 +229,9 @@ function NameField({ initial = '', depth = 0, icon = 'folder', label = 'Folder n
 }
 
 // One row of the expanded sidebar ("list: item", navigation text): 32 tall, icon 16, label 14
-function NavRow({ icon, label, count, depth = 0, selected, current, onPress, menu, expanded }) {
+function NavRow({ icon, label, count, depth = 0, selected, onPress, menu, expanded, quiet }) {
   return (
-    <div className={cx('vn-row', selected && 'is-selected', current && 'is-current', menu && 'has-menu')} style={{ '--depth': depth }}>
+    <div className={cx('vn-row', selected && 'is-selected', menu && 'has-menu', quiet && 'is-quiet')} style={{ '--depth': depth }}>
       <Button
         className={(s) => cx('vn-row-button', 'motion-feedback-hover', focusRing(s))}
         onPress={onPress}
@@ -227,39 +247,114 @@ function NavRow({ icon, label, count, depth = 0, selected, current, onPress, men
   );
 }
 
-function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
-  const { state, set, actions, isDesktop } = ws;
-  const [foldersHover, setFoldersHover] = useState(false);
-  const showAdd = !isDesktop || foldersHover || state.force === 'folders';
+// Every node of both trees, by id: the folders and the special folders
+function indexTree(folders, special) {
+  const map = {};
+  const walk = (list, parents) => list.forEach((n) => { map[n.id] = { node: n, path: [...parents, n] }; if (n.children) walk(n.children, [...parents, n]); });
+  walk(folders, []);
+  walk(special, []);
+  return map;
+}
 
-  const folderRows = (list, depth) => list.flatMap((f) => {
+function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
+  const { state, set, actions, isDesktop, tree, notes } = ws;
+  const [foldersHover, setFoldersHover] = useState(false);
+  const scrollRef = useRef(null);
+  const [fade, setFade] = useState(false);
+  const showAdd = !isDesktop || foldersHover || state.force === 'folders';
+  const openNote = state.noteId && notes[state.noteId];
+  const notePath = openNote ? (tree[openNote.folder]?.path || []) : [];
+  const noteInView = notePath.length > 0 && notePath.every((n) => state.expanded.includes(n.id));
+  const isSelectedFolder = (id) => state.selectedFolder === id
+    // a note opened from Recent marks its folder (6.0); not a special folder, and not when the tree shows the note itself
+    || (!state.selectedFolder && openNote && openNote.folder === id && !noteInView && !tree[id]?.node.icon);
+
+  // The tree scrolls and fades out at its bottom edge when it is longer than the space (5.5)
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return undefined;
+    const check = () => setFade(el.scrollHeight - el.scrollTop - el.clientHeight > 1);
+    check();
+    el.addEventListener('scroll', check);
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    Array.from(el.children).forEach((c) => ro.observe(c));
+    return () => { el.removeEventListener('scroll', check); ro.disconnect(); };
+  });
+
+  const menuFor = (item, items, onAction, defaultOpen) => (isDesktop
+    ? <RowMenu item={item} items={items} onAction={onAction} defaultOpen={defaultOpen} />
+    : <Button aria-label={`More for ${item.name}`} className={(s) => cx('vn-row-more', focusRing(s))} onPress={() => set({ sheet: { label: `${item.name} actions`, items, onAction: (key) => onAction(key, item) } })}><Icon name="more-vertical" /></Button>);
+
+  const noteRow = (id, depth) => {
+    const note = notes[id];
+    if (!note) return null;
+    if (state.renamingNote === id) {
+      return <NameField key={id} depth={depth} icon="file" label="Note name" initial={note.title} onSave={(n) => actions.renameNote(id, n)} onCancel={() => set({ renamingNote: null })} />;
+    }
+    const inTrash = note.folder === 'trash';
+    return (
+      <NavRow
+        key={id}
+        icon="file"
+        label={note.title}
+        depth={depth}
+        selected={state.noteId === id}
+        onPress={() => actions.openNote(id, { fromTree: true })}
+        menu={inTrash ? null : menuFor({ id, name: note.title }, NOTE_ACTIONS, actions.noteAction, state.noteMenu === id)}
+      />
+    );
+  };
+
+  // A folder or special folder and, when it is open, its subfolders, its notes and a name field
+  const nodeRows = (f, depth, special) => {
     const isOpen = state.expanded.includes(f.id);
     const rows = [];
     if (state.renaming === f.id) {
       rows.push(<NameField key={f.id} depth={depth} initial={f.name} onSave={(n) => actions.renameFolder(f.id, n)} onCancel={() => set({ renaming: null })} />);
     } else {
+      const hasContent = (f.children?.length || 0) + (f.notes?.length || 0) > 0;
+      let menu = null;
+      if (special && f.menu) menu = menuFor(f, TRASH_ACTIONS, actions.trashAction, state.trashMenu);
+      else if (!special && f.id !== 'all') menu = menuFor(f, FOLDER_ACTIONS, actions.folderAction, state.folderMenu === f.id);
       rows.push(
         <NavRow
           key={f.id}
-          icon="folder"
+          icon={special ? f.icon : 'folder'}
           label={f.name}
           count={f.count}
           depth={depth}
-          current={state.currentFolder === f.id}
-          expanded={f.children?.length ? isOpen : undefined}
-          onPress={() => actions.pressFolder(f)}
-          menu={f.id === 'all' ? null : isDesktop
-            ? <RowMenu folder={f} onAction={actions.folderAction} defaultOpen={state.folderMenu === f.id} />
-            : <Button aria-label={`More for ${f.name}`} className={(s) => cx('vn-row-more', focusRing(s))} onPress={() => set({ folderSheet: f.id })}><Icon name="more-vertical" /></Button>}
+          selected={isSelectedFolder(f.id)}
+          expanded={special || hasContent ? isOpen : undefined}
+          onPress={() => actions.pressFolder(f, special)}
+          menu={menu}
         />,
       );
     }
-    if (isOpen && f.children) rows.push(...folderRows(f.children, depth + 1));
+    if (isOpen) {
+      (f.children || []).forEach((c) => rows.push(...nodeRows(c, depth + 1, false)));
+      const list = f.notes || [];
+      const limited = f.id === 'private' && !state.showAllPrivate && list.length > PRIVATE_NOTES_LIMIT;
+      (limited ? list.slice(0, PRIVATE_NOTES_LIMIT) : list).forEach((id) => rows.push(noteRow(id, depth + 1)));
+      if (limited) rows.push(<ViewMore key={`more-${f.id}`} depth={depth + 1} onPress={() => set({ showAllPrivate: true })} />);
+    }
     if (state.newFolder && state.newFolder.parent === f.id) {
       rows.push(<NameField key={`new-${f.id}`} depth={depth + 1} onSave={(n) => actions.addFolder(n, f.id)} onCancel={() => set({ newFolder: null })} />);
     }
     return rows;
-  });
+  };
+
+  const visibleFolders = state.showAllFolders ? state.folders : state.folders.slice(0, FOLDER_LIMIT);
+  const hiddenFolders = state.folders.length - visibleFolders.length;
+  const specialRows = state.special.flatMap((s) => nodeRows(s, 0, true));
+  // Private holding a long tree moves the special block to the top, and the folder tree scrolls out of view (5.2, 5.7)
+  const specialTop = state.expanded.includes('private') && specialRows.length > SPECIAL_TOP_ROWS;
+
+  const special = (
+    <section className={cx('vn-nav-group', 'vn-nav-group--special', specialTop && 'is-top')} aria-label="Special folders">
+      <div className="vn-nav-list">{specialRows}</div>
+    </section>
+  );
 
   return (
     <nav className={cx('vn-sidebar', `vn-sidebar--${mode}`)} aria-label="Sidebar">
@@ -269,76 +364,65 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
           ? <IconButton icon="sidebar" label="Close sidebar" square onPress={onCloseDrawer} tip={false} className="vn-sidebar-toggle is-visible" />
           : <IconButton icon="sidebar" label="Collapse sidebar" square onPress={onCollapse} tipPlacement="bottom" className={cx('vn-sidebar-toggle', state.noteId && 'is-visible')} />}
       </div>
-      <div className="vn-sidebar-menu">
-        <div className="vn-sidebar-tree">
-          <section className="vn-nav-group" aria-labelledby="vn-recent">
-            <h2 id="vn-recent" className="vn-nav-label">Recent</h2>
-            <div className="vn-nav-list">
-              {state.recent.map((id) => {
-                const note = { id, name: ws.notes[id].title };
-                if (state.renamingNote === id) {
-                  return <NameField key={id} icon="file" label="Note name" initial={note.name} onSave={(n) => actions.renameNote(id, n)} onCancel={() => set({ renamingNote: null })} />;
-                }
-                return (
-                  <NavRow
-                    key={id}
-                    icon="file"
-                    label={note.name}
-                    selected={state.noteId === id}
-                    current={state.noteId === id}
-                    onPress={() => actions.openNote(id)}
-                    menu={isDesktop
-                      ? <RowMenu folder={note} items={NOTE_ACTIONS} onAction={actions.noteAction} defaultOpen={state.noteMenu === id} />
-                      : <Button aria-label={`More for ${note.name}`} className={(s) => cx('vn-row-more', focusRing(s))} onPress={() => set({ noteSheet: id })}><Icon name="more-vertical" /></Button>}
-                  />
-                );
-              })}
-            </div>
-          </section>
-          <section className="vn-nav-group" aria-labelledby="vn-folders" onPointerEnter={() => setFoldersHover(true)} onPointerLeave={() => setFoldersHover(false)} onFocus={() => setFoldersHover(true)}>
-            <div className="vn-nav-label-row">
-              <h2 id="vn-folders" className="vn-nav-label">Folders</h2>
-              <IconButton
-                icon="plus"
-                label="Add folder"
-                size={20}
-                iconSize={12}
-                square
-                onPress={() => actions.startNewFolder(null)}
-                className={cx('vn-nav-add', showAdd && 'is-visible')}
-              />
-            </div>
-            <div className="vn-nav-list">
-              {folderRows(state.folders, 0)}
-              {state.newFolder && state.newFolder.parent === null && (
-                <NameField key="new-root" onSave={(n) => actions.addFolder(n, null)} onCancel={() => set({ newFolder: null })} />
-              )}
-            </div>
-          </section>
-        </div>
-        <section className="vn-nav-group vn-nav-group--special" aria-label="Special folders">
-          <div className="vn-nav-list">
-            {specialFolders.map((s) => {
-              const isOpen = state.expanded.includes(s.id);
-              return (
-                <React.Fragment key={s.id}>
-                  <NavRow icon={s.icon} label={s.name} expanded={isOpen} current={state.currentFolder === s.id} onPress={() => actions.pressFolder(s)} />
-                  {isOpen && state.special[s.id].map((id) => (
-                    <NavRow key={id} icon="file" label={ws.notes[id].title} depth={1} selected={state.noteId === id} onPress={() => actions.openNote(id, { keepRecent: true })} />
-                  ))}
-                </React.Fragment>
-              );
-            })}
+      <div className={cx('vn-sidebar-menu', specialTop && 'is-special-top')}>
+        {specialTop && special}
+        {!specialTop && (
+          <div ref={scrollRef} className={cx('vn-sidebar-tree', fade && 'has-fade')}>
+            <section className="vn-nav-group" aria-labelledby="vn-recent">
+              <h2 id="vn-recent" className="vn-nav-label">Recent</h2>
+              <div className="vn-nav-list">
+                {state.recent.map((id) => {
+                  if (state.renamingNote === id) return noteRow(id, 0);
+                  const note = notes[id];
+                  return (
+                    <NavRow
+                      key={id}
+                      icon="file"
+                      label={note.title}
+                      selected={state.noteId === id}
+                      onPress={() => actions.openNote(id)}
+                      menu={menuFor({ id, name: note.title }, NOTE_ACTIONS, actions.noteAction, state.noteMenu === id)}
+                    />
+                  );
+                })}
+              </div>
+            </section>
+            <section className="vn-nav-group" aria-labelledby="vn-folders" onPointerEnter={() => setFoldersHover(true)} onPointerLeave={() => setFoldersHover(false)} onFocus={() => setFoldersHover(true)}>
+              <div className="vn-nav-label-row">
+                <h2 id="vn-folders" className="vn-nav-label">Folders</h2>
+                <IconButton icon="plus" label="Add folder" size={20} iconSize={12} square onPress={() => actions.startNewFolder(null)} className={cx('vn-nav-add', showAdd && 'is-visible')} />
+              </div>
+              <div className="vn-nav-list">
+                {visibleFolders.flatMap((f) => nodeRows(f, 0, false))}
+                {hiddenFolders > 0 && <ViewMore onPress={() => set({ showAllFolders: true })} />}
+                {state.newFolder && state.newFolder.parent === null && (
+                  <NameField key="new-root" onSave={(n) => actions.addFolder(n, null)} onCancel={() => set({ newFolder: null })} />
+                )}
+              </div>
+            </section>
           </div>
-        </section>
+        )}
+        {!specialTop && special}
       </div>
     </nav>
   );
 }
 
+// The last row of a long tree (5.6): shows the rest
+function ViewMore({ depth = 0, onPress }) {
+  return (
+    <div className="vn-row is-quiet" style={{ '--depth': depth }}>
+      <Button className={(s) => cx('vn-row-button', 'vn-row-button--more', 'motion-feedback-hover', focusRing(s))} onPress={onPress}>
+        <span className="vn-row-icon"><Icon name="more" /></span>
+        <span className="vn-row-label">View more</span>
+      </Button>
+    </div>
+  );
+}
+
 // The collapsed sidebar (4.0 to 4.3): icons only, names in a tooltip to the right; desktop only
 function SidebarCollapsed({ ws }) {
-  const { state, actions } = ws;
+  const { state, actions, notes } = ws;
   const [logoHover, setLogoHover] = useState(false);
   const item = (key, icon, label, onPress, selected) => (
     <Tip key={key} label={label} placement="right" offset={10} defaultOpen={state.tooltip === key}>
@@ -364,13 +448,13 @@ function SidebarCollapsed({ ws }) {
           </Tip>
         </div>
         <div className="vn-rail-group" role="group" aria-label="Recent">
-          {state.recent.map((id) => item(`note:${id}`, 'file', ws.notes[id].title, () => actions.openNote(id), state.noteId === id))}
+          {state.recent.map((id) => item(`note:${id}`, 'file', notes[id].title, () => actions.openNote(id), state.noteId === id))}
         </div>
         <div className="vn-rail-group" role="group" aria-label="Folders">
-          {state.folders.filter((f) => f.inCollapsed !== false).map((f) => item(`folder:${f.id}`, 'folder', f.name, () => actions.expandWithFolder(f.id)))}
+          {state.folders.filter((f) => f.inCollapsed !== false).slice(0, FOLDER_LIMIT).map((f) => item(`folder:${f.id}`, 'folder', f.name, () => actions.revealFolder(f.id)))}
         </div>
         <div className="vn-rail-group vn-rail-group--special" role="group" aria-label="Special folders">
-          {specialFolders.map((s) => item(`special:${s.id}`, s.icon, s.name, () => actions.expandWithFolder(s.id)))}
+          {state.special.map((s) => item(`special:${s.id}`, s.icon, s.name, () => actions.revealFolder(s.id)))}
         </div>
       </div>
     </nav>
@@ -399,7 +483,52 @@ function NoteMeta() {
   );
 }
 
-// The search field of the top bar (Serenity "search field", 36, fully rounded, with the filter button); search arrives with section 14
+// The folder path of the open note (6.0 to 6.2): every folder is clickable, a slash after each
+function Breadcrumbs({ ws, className }) {
+  const { state, notes, tree, actions } = ws;
+  const note = state.noteId && notes[state.noteId];
+  const path = note ? (tree[note.folder]?.path || []) : [];
+  if (!path.length) return null;
+  return (
+    <nav aria-label="Breadcrumbs" className={cx('vn-breadcrumbs', className)}>
+      {path.map((n) => (
+        <React.Fragment key={n.id}>
+          <Button className={(s) => cx('vn-crumb', 'motion-feedback-hover', focusRing(s))} onPress={() => actions.revealFolder(n.id)}>{n.name}</Button>
+          <span className="vn-crumb-sep" aria-hidden="true">/</span>
+        </React.Fragment>
+      ))}
+    </nav>
+  );
+}
+
+// The more button of the top bar: Rich text or Markdown (6.3), right-aligned 4 px below; a bottom sheet on touch
+function ViewMenu({ ws }) {
+  const { state, set, actions, isDesktop } = ws;
+  if (!isDesktop) {
+    return (
+      <IconButton
+        icon="more-vertical"
+        label="More"
+        onPress={() => set({ sheet: state.noteId ? { label: 'View', items: VIEW_ACTIONS, onAction: actions.setView } : null })}
+      />
+    );
+  }
+  return (
+    <MenuTrigger defaultOpen={state.viewMenuOpen}>
+      <Tip label="More">
+        <Button aria-label="More" className={(s) => cx('vn-icon-button', 'vn-icon-button--40', 'motion-feedback-hover', focusRing(s))}>
+          <Icon name="more-vertical" />
+        </Button>
+      </Tip>
+      <Popover placement="bottom end" offset={4} className="vn-menu-popover vn-menu-popover--view motion-enter-pop motion-exit-pop">
+        <Menu aria-label="View" autoFocus="first" className="vn-menu" disabledKeys={state.noteId ? [] : ['rich', 'markdown']} onAction={actions.setView}>
+          <MenuItems items={VIEW_ACTIONS} selected={state.view} />
+        </Menu>
+      </Popover>
+    </MenuTrigger>
+  );
+}
+
 function SearchBox() {
   const [focus, setFocus] = useState(null);
   return (
@@ -418,9 +547,8 @@ function SearchBox() {
 }
 
 function TopBar({ ws }) {
-  const { state, set, actions, isDesktop, isMobile } = ws;
-  const note = state.noteId && ws.notes[state.noteId];
-  const crumb = note && note.folder && !['private'].includes(note.folder) ? folderName(note.folder, state.folders) : null;
+  const { state, set, actions, isDesktop, isMobile, notes } = ws;
+  const note = state.noteId && notes[state.noteId];
   return (
     <header className="vn-topbar">
       <div className="vn-topbar-left">
@@ -430,27 +558,20 @@ function TopBar({ ws }) {
             <WorkspaceSwitcher workspace={ws.workspace} onSwitch={actions.switchWorkspace} defaultOpen={state.switcherOpen} forceHover={state.force === 'workspace'} compact />
           </>
         )}
-        {isDesktop && (
-          <SearchBox />
-        )}
-        {isDesktop && crumb && (
-          <nav aria-label="Breadcrumbs" className="vn-breadcrumbs">
-            <Button className={(s) => cx('vn-crumb', 'motion-feedback-hover', focusRing(s))} onPress={() => actions.pressFolder({ id: note.folder })}>{crumb}</Button>
-            <span className="vn-crumb-sep" aria-hidden="true">/</span>
-          </nav>
-        )}
+        {isDesktop && <SearchBox />}
+        {isDesktop && <Breadcrumbs ws={ws} />}
         {!isMobile && note && <NoteMeta />}
       </div>
       <div className="vn-topbar-right">
         {!isDesktop && !isMobile && <IconButton icon="search" label="Search" />}
         {!isMobile && (
           <>
-            <IconButton icon="plus" label="New note" onPress={() => actions.newNote(note?.folder && note.folder !== 'private' ? note.folder : null)} />
+            <IconButton icon="plus" label="New note" onPress={() => actions.newNote()} />
             <IconButton icon="share" label="Share" />
             <IconButton icon="stars" label="Copilot" />
           </>
         )}
-        <IconButton icon="more-vertical" label="More" />
+        <ViewMenu ws={ws} />
         <span className="vn-topbar-avatar">
           <span className="vn-avatar vn-avatar--32"><img src={me.avatar} alt={me.name} /></span>
         </span>
@@ -459,53 +580,60 @@ function TopBar({ ws }) {
   );
 }
 
-const TOOLBAR = [
-  ['bold', 'Bold'], ['italic', 'Italic'], ['underline', 'Underline'], ['strike', 'Strikethrough'],
-  ['numbered', 'Numbered list'], ['bullets', 'Bulleted list'], ['table', 'Table'], ['image', 'Image'], ['link', 'Link'],
-];
-
-// The text toolbar at the bottom of a note (Figma "text-editor-02"); its actions arrive with section 7
-function EditorToolbar() {
+// The banner at the top of the note area (5.0, 5.2, 5.3, 5.4), with Restore for a note in Trash
+function Banner({ text, action }) {
   return (
-    <div className="vn-editor-toolbar" role="toolbar" aria-label="Text formatting">
-      <Button className={(s) => cx('vn-style-button', 'motion-feedback-hover', focusRing(s))} aria-label="Text style: Body">
-        <span>Body</span>
-        <Icon name="chevron-down" />
-      </Button>
-      {TOOLBAR.map(([icon, label]) => <IconButton key={icon} icon={icon} label={label} size={32} tipPlacement="top" />)}
+    <div className="vn-banner" role="note">
+      <p>{text}</p>
+      {action && <Button className={(s) => cx('vn-banner-action', 'motion-feedback-hover', focusRing(s))} onPress={action.onPress}>{action.label}</Button>}
     </div>
   );
 }
 
 function NoteView({ ws }) {
-  const { state, actions, isMobile } = ws;
-  const note = ws.notes[state.noteId];
+  const { state, actions, isDesktop, isMobile, notes, tree } = ws;
+  const note = notes[state.noteId];
+  const root = tree[note.folder]?.path[0]?.id;
+  const copy = note.folder === 'trash' ? SPECIAL_COPY.trash : root === 'private' && state.noteId !== 'welcome' ? SPECIAL_COPY.private : null;
   return (
-    <article key={state.noteId} className="vn-note motion-enter-fade" aria-label={note.title}>
+    <article key={state.noteId} className="vn-note motion-enter-fade" aria-label={note.title} tabIndex={state.view === 'markdown' ? 0 : undefined}>
       {isMobile && <NoteMeta />}
-      <div className="vn-note-content">
-        <h1 className={note.heading ? 'vn-note-title vn-note-title--heading' : 'vn-note-title'}>{note.title}</h1>
-        {note.body.length === 0 && <p className="vn-note-placeholder">Start writing</p>}
-        {note.body.map((p, i) => (
-          <p key={i}>
-            {Array.isArray(p) ? p.map((part, j) => (typeof part === 'string' ? part : (
-              <Button key={j} className={(s) => cx('vn-inline-link', focusRing(s))} onPress={actions.replayTour}>{part.video}</Button>
-            ))) : p}
-          </p>
-        ))}
+      <div className={cx('vn-note-content', state.view === 'markdown' && 'is-markdown')}>
+        {!isDesktop && <Breadcrumbs ws={ws} className="vn-breadcrumbs--note" />}
+        {copy && (
+          <Banner
+            text={copy.noteBanner}
+            action={note.folder === 'trash' ? { label: 'Restore', onPress: () => actions.restoreNote(state.noteId) } : null}
+          />
+        )}
+        {state.view === 'markdown'
+          ? <MarkdownView text={noteToMarkdown(note)} />
+          : (
+            <Editor
+              note={note}
+              noteId={state.noteId}
+              onChange={(patch) => actions.updateNote(state.noteId, patch)}
+              onTour={actions.replayTour}
+              select={state.select}
+              styleMenuOpen={state.styleMenuOpen}
+              Tip={Tip}
+            />
+          )}
       </div>
-      <EditorToolbar />
     </article>
   );
 }
 
-function EmptyState() {
+function EmptyState({ icon = 'file32', title = 'Select a note from the sidebar', hint = 'Browse folders or use search to find a note', banner }) {
   return (
-    <div className="vn-empty motion-enter-fade">
-      <span className="vn-empty-icon"><Icon name="file32" /></span>
-      <div className="vn-empty-text">
-        <p className="vn-empty-title">Select a note from the sidebar</p>
-        <p className="vn-empty-hint">Browse folders or use search to find a note</p>
+    <div className="vn-empty-area motion-enter-fade">
+      {banner && <div className="vn-empty-banner"><Banner text={banner} /></div>}
+      <div className="vn-empty">
+        <span className="vn-empty-icon"><Icon name={icon} size={icon === 'file32' ? 32 : 24} /></span>
+        <div className="vn-empty-text">
+          <p className="vn-empty-title">{title}</p>
+          <p className="vn-empty-hint">{hint}</p>
+        </div>
       </div>
     </div>
   );
@@ -518,57 +646,84 @@ function mapTree(list, id, fn) {
     return [f.children ? { ...f, children: mapTree(f.children, id, fn) } : f];
   });
 }
+// Takes a note out of every notes list of a tree
+const dropNote = (list, id) => list.map((f) => ({
+  ...f,
+  ...(f.notes ? { notes: f.notes.filter((x) => x !== id) } : {}),
+  ...(f.children ? { children: dropNote(f.children, id) } : {}),
+}));
+const bump = (list, id, by) => mapTree(list, id, (f) => (f.count != null ? { ...f, count: Math.max(0, f.count + by) } : f));
 
 let uid = 0;
 const newId = (p) => `${p}-${Date.now().toString(36)}-${(uid += 1)}`;
 
-/* The Verb Notes app: the sidebar, the top bar, a note or the empty state, the onboarding pop-up.
+/* The Verb Notes app: the sidebar, the top bar, a note or an empty state, the onboarding pop-up.
    initial: the state a scenario opens in (see App.jsx). */
 export function Workspace({ initial = {} }) {
   const isDesktop = useMedia('(min-width: 1024px)');
   const isMobile = useMedia('(max-width: 767px)');
-  const [notes, setNotes] = useState(NOTES);
-  const [state, setState] = useState(() => ({
-    workspaceId: 'startups',
-    recent: recentNotes,
-    noteId: null,
-    folders: FOLDERS,
-    expanded: [],
-    currentFolder: null,
-    sidebar: 'expanded',
-    drawerOpen: false,
-    onboarding: null,
-    newFolder: null,
-    renaming: null,
-    renamingNote: null,
-    folderSheet: null,
-    noteSheet: null,
-    noteMenu: null,
-    special: Object.fromEntries(specialFolders.map((f) => [f.id, f.notes])),
-    folderMenu: null,
-    switcherOpen: false,
-    tooltip: null,
-    force: null,
-    workspaceName: null,
-    ...initial,
-  }));
+  const { notes: extraNotes, ...rest } = initial;
+  const [notes, setNotes] = useState(() => ({ ...NOTES, ...extraNotes }));
+  const [state, setState] = useState(() => {
+    let folders = rest.longTree ? [...FOLDERS, ...moreFolders] : FOLDERS;
+    if (rest.bump) folders = bump(folders, rest.bump, 1);
+    const special = specialFolders.map((s) => ({ ...s, ...(rest.emptySpecial?.includes(s.id) ? { notes: [], children: [] } : {}) }));
+    return {
+      workspaceId: 'startups',
+      recent: recentNotes,
+      noteId: null,
+      expanded: [],
+      selectedFolder: null,
+      folderView: null,
+      sidebar: 'expanded',
+      drawerOpen: false,
+      onboarding: null,
+      newFolder: null,
+      renaming: null,
+      renamingNote: null,
+      sheet: null,
+      view: 'rich',
+      showAllFolders: false,
+      showAllPrivate: false,
+      tooltip: null,
+      force: null,
+      workspaceName: null,
+      ...rest,
+      folders,
+      special,
+    };
+  });
   const set = (patch) => setState((s) => ({ ...s, ...(typeof patch === 'function' ? patch(s) : patch) }));
   const base = workspaces.find((w) => w.id === state.workspaceId);
   const workspace = state.workspaceName && state.workspaceId === 'startups' ? { ...base, name: state.workspaceName } : base;
+  const tree = useMemo(() => indexTree(state.folders, state.special), [state.folders, state.special]);
+  const treeRef = useRef(tree);
+  treeRef.current = tree;
+  const notesRef = useRef(notes);
+  notesRef.current = notes;
 
   const actions = useMemo(() => ({
     openNote(id) {
-      set((s) => ({ noteId: id, drawerOpen: false, force: null }));
+      set({ noteId: id, drawerOpen: false, force: null, selectedFolder: null, folderView: null, select: null, styleMenuOpen: false });
     },
-    pressFolder(f) {
+    // A folder row: opens or closes it and marks it; an empty special folder shows its empty state (5.3, 5.4)
+    pressFolder(f, special) {
       set((s) => {
-        const has = (f.children && f.children.length) || f.notes;
-        const expanded = has ? (s.expanded.includes(f.id) ? s.expanded.filter((x) => x !== f.id) : [...s.expanded, f.id]) : s.expanded;
-        return { expanded, currentFolder: f.id, force: null };
+        const node = treeRef.current[f.id]?.node || f;
+        const has = (node.children?.length || 0) + (node.notes?.length || 0) > 0;
+        const open = s.expanded.includes(f.id);
+        const expanded = has || special ? (open ? s.expanded.filter((x) => x !== f.id) : [...s.expanded, f.id]) : s.expanded;
+        const empty = special && !has;
+        return { expanded, selectedFolder: f.id, force: null, ...(empty ? { folderView: f.id, noteId: null, drawerOpen: false } : {}) };
       });
     },
-    expandWithFolder(id) {
-      set((s) => ({ sidebar: 'expanded', expanded: s.expanded.includes(id) ? s.expanded : [...s.expanded, id], tooltip: null }));
+    // A breadcrumb or a collapsed-sidebar icon: shows the folder in the sidebar, marked and open (6.2, 4.4, 4.5)
+    revealFolder(id) {
+      set((s) => {
+        const path = treeRef.current[id]?.path || [];
+        const expanded = [...new Set([...s.expanded, ...path.map((n) => n.id)])];
+        return { expanded, selectedFolder: id, sidebar: 'expanded', tooltip: null, drawerOpen: !isDesktopNow() };
+      });
     },
     expandSidebar() { set({ sidebar: 'expanded', tooltip: null }); },
     collapseSidebar() { set({ sidebar: 'collapsed', switcherOpen: false }); },
@@ -580,28 +735,69 @@ export function Workspace({ initial = {} }) {
       set((s) => {
         const folder = { id: newId('folder'), name };
         const folders = parent === null ? [...s.folders, folder] : mapTree(s.folders, parent, (f) => ({ ...f, children: [...(f.children || []), folder] }));
-        return { folders, newFolder: null };
+        return { folders, newFolder: null, showAllFolders: parent === null ? true : s.showAllFolders };
       });
     },
     renameFolder(id, name) { set((s) => ({ folders: mapTree(s.folders, id, (f) => ({ ...f, name })), renaming: null })); },
-    deleteFolder(id) { set((s) => ({ folders: mapTree(s.folders, id, () => null), currentFolder: s.currentFolder === id ? null : s.currentFolder })); },
-    newNote(folder) {
+    deleteFolder(id) { set((s) => ({ folders: mapTree(s.folders, id, () => null), selectedFolder: s.selectedFolder === id ? null : s.selectedFolder })); },
+    // New note (7.0): in the folder of the open note or of the marked folder, empty, the cursor in the first line
+    newNote(inFolder) {
       const id = newId('note');
-      setNotes((n) => ({ ...n, [id]: { title: 'Untitled', folder, body: [] } }));
-      set((s) => ({ recent: [id, ...s.recent].slice(0, 5), noteId: id, drawerOpen: false }));
+      const s0 = stateRef.current;
+      const open = s0.noteId && notesRef.current[s0.noteId];
+      const candidate = inFolder || s0.selectedFolder || open?.folder || 'deal-notes';
+      const folder = treeRef.current[candidate] && !['trash', 'archive', 'shared'].includes(candidate) ? candidate : 'deal-notes';
+      setNotes((n) => ({ ...n, [id]: { title: 'Untitled', folder, html: '<p><br></p>', body: [] } }));
+      set((s) => ({
+        recent: [id, ...s.recent].slice(0, 5),
+        noteId: id,
+        drawerOpen: false,
+        folderView: null,
+        selectedFolder: null,
+        select: 'start',
+        view: 'rich',
+        folders: bump(s.folders, folder, 1),
+      }));
     },
+    updateNote(id, patch) { setNotes((n) => ({ ...n, [id]: { ...n[id], ...patch } })); },
     renameNote(id, title) {
-      setNotes((n) => ({ ...n, [id]: { ...n[id], title } }));
+      setNotes((n) => {
+        const note = n[id];
+        // The title is the first line: renaming changes it in the note too
+        const html = note.html != null ? note.html.replace(/^(<(h[1-6]|p)>)(.*?)(<\/\2>)/, (m, a, t, b, c) => `${a}${title.replace(/</g, '&lt;')}${c}`) : undefined;
+        return { ...n, [id]: { ...note, title, ...(html != null ? { html } : {}) } };
+      });
       set({ renamingNote: null });
     },
     // Archive and Delete take the note out of Recent and into Archive or Trash
     moveNote(id, to) {
-      setNotes((n) => ({ ...n, [id]: { ...n[id], folder: to } }));
+      const from = notesRef.current[id].folder;
+      setNotes((n) => ({ ...n, [id]: { ...n[id], folder: to, from } }));
       set((s) => ({
         recent: s.recent.filter((x) => x !== id),
         noteId: s.noteId === id ? null : s.noteId,
-        special: { ...s.special, [to]: [id, ...s.special[to].filter((x) => x !== id)] },
+        folders: bump(dropNote(s.folders, id), from, -1),
+        special: dropNote(s.special, id).map((f) => (f.id === to ? { ...f, notes: [id, ...(f.notes || [])] } : f)),
       }));
+    },
+    restoreNote(id) {
+      const note = notesRef.current[id];
+      const to = note.from && treeRef.current[note.from] && note.from !== 'trash' ? note.from : 'deal-notes';
+      setNotes((n) => ({ ...n, [id]: { ...n[id], folder: to, from: undefined } }));
+      set((s) => ({
+        special: dropNote(s.special, id),
+        folders: bump(mapTree(s.folders, to, (f) => (f.notes ? { ...f, notes: [...f.notes, id] } : f)), to, 1),
+      }));
+    },
+    trashAction(key) {
+      const trash = stateRef.current.special.find((f) => f.id === 'trash');
+      if (key === 'restore-all') trash.notes.forEach((id) => actions.restoreNote(id));
+      if (key === 'empty-trash') {
+        set((s) => ({
+          special: s.special.map((f) => (f.id === 'trash' ? { ...f, notes: [] } : f)),
+          ...(trash.notes.includes(s.noteId) ? { noteId: null, folderView: 'trash' } : {}),
+        }));
+      }
     },
     noteAction(key, note) {
       if (key === 'rename') set({ renamingNote: note.id });
@@ -614,13 +810,32 @@ export function Workspace({ initial = {} }) {
       if (key === 'rename') set({ renaming: folder.id });
       if (key === 'delete') actions.deleteFolder(folder.id);
     },
+    setView(view) { set({ view, sheet: null, viewMenuOpen: false }); },
     replayTour() { set({ onboarding: 'intro' }); },
   }), []);
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  const desktopRef = useRef(isDesktop);
+  desktopRef.current = isDesktop;
+  function isDesktopNow() { return desktopRef.current; }
+
+  // A scenario can open a row's bottom sheet (3.4.b): openSheet is 'folder:<id>' or 'note:<id>'
+  useEffect(() => {
+    if (!rest.openSheet || isDesktop) return;
+    const [kind, id] = rest.openSheet.split(':');
+    if (kind === 'folder') {
+      const f = tree[id]?.node;
+      if (f) set({ sheet: { label: `${f.name} actions`, items: FOLDER_ACTIONS, onAction: (key) => actions.folderAction(key, f) } });
+    }
+    if (kind === 'view') set({ sheet: { label: 'View', items: VIEW_ACTIONS, onAction: actions.setView } });
+    if (kind === 'trash') set({ sheet: { label: 'Trash actions', items: TRASH_ACTIONS, onAction: actions.trashAction } });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // ⌘1 to ⌘3 switch the workspace (the shortcuts in the switcher)
   useEffect(() => {
     const onKey = (e) => {
-      if (!(e.metaKey || e.ctrlKey)) return;
+      if (!(e.metaKey || e.ctrlKey) || e.target.closest?.('[contenteditable]')) return;
       const w = workspaces.find((x) => x.shortcut === e.key);
       if (w) { e.preventDefault(); actions.switchWorkspace(w.id); }
     };
@@ -628,9 +843,9 @@ export function Workspace({ initial = {} }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [actions]);
 
-  const ws = { state, set, actions, notes, workspace, isDesktop, isMobile };
+  const ws = { state, set, actions, notes, tree, workspace, isDesktop, isMobile };
   const collapsed = isDesktop && state.sidebar === 'collapsed';
-  const sheetFolder = state.folderSheet && (function find(list) { for (const f of list) { if (f.id === state.folderSheet) return f; const c = f.children && find(f.children); if (c) return c; } return null; })(state.folders);
+  const view = state.folderView && SPECIAL_COPY[state.folderView];
 
   return (
     <div className={cx('vn-app', collapsed && 'is-collapsed')}>
@@ -642,7 +857,17 @@ export function Workspace({ initial = {} }) {
       <div className="vn-main">
         <TopBar ws={ws} />
         <main className="vn-body">
-          {state.noteId ? <NoteView ws={ws} /> : <EmptyState />}
+          {state.noteId && <NoteView ws={ws} />}
+          {!state.noteId && view && (
+            <EmptyState
+              key={state.folderView}
+              icon={tree[state.folderView]?.node.icon}
+              title={view.emptyTitle}
+              hint={view.emptyHint}
+              banner={view.banner}
+            />
+          )}
+          {!state.noteId && !view && <EmptyState />}
         </main>
       </div>
 
@@ -655,15 +880,7 @@ export function Workspace({ initial = {} }) {
           </Modal>
         </ModalOverlay>
       )}
-      {!isDesktop && <RowSheet folder={sheetFolder} onAction={actions.folderAction} onClose={() => set({ folderSheet: null })} />}
-      {!isDesktop && (
-        <RowSheet
-          folder={state.noteSheet ? { id: state.noteSheet, name: notes[state.noteSheet].title } : null}
-          items={NOTE_ACTIONS}
-          onAction={actions.noteAction}
-          onClose={() => set({ noteSheet: null })}
-        />
-      )}
+      {!isDesktop && <Sheet sheet={state.sheet} onClose={() => set({ sheet: null })} />}
 
       <Onboarding
         state={state.onboarding}

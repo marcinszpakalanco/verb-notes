@@ -48,4 +48,38 @@ export const scenarios = [
       { id: 'sidebar-special-opened', name: 'Sidebar: special folder opened' },
     ],
   },
+  {
+    group: '5. Special folders',
+    items: [
+      { id: 'trash-expanded', name: 'Trash: expanded' },
+      { id: 'trash-menu', name: 'Trash: menu open' },
+      { id: 'private-expanded', name: 'Private: expanded' },
+      { id: 'trash-empty', name: 'Trash: empty' },
+      { id: 'private-empty', name: 'Private: empty' },
+      { id: 'tree-long', name: 'Folder tree: long list' },
+      { id: 'tree-view-more', name: 'Folder tree: view more' },
+      { id: 'private-long', name: 'Private: long tree' },
+    ],
+  },
+  {
+    group: '6. Note: open, breadcrumbs, view mode',
+    items: [
+      { id: 'note-from-recent', name: 'Note open from Recent' },
+      { id: 'note-in-folders', name: 'Note in folders: breadcrumbs' },
+      { id: 'note-breadcrumb-clicked', name: 'Breadcrumb folder clicked' },
+      { id: 'note-view-menu', name: 'View menu: Rich text or Markdown' },
+      { id: 'note-markdown', name: 'Markdown view' },
+    ],
+  },
+  {
+    group: '7. New note and text styles',
+    items: [
+      { id: 'new-note', name: 'New note: empty' },
+      { id: 'new-note-typing', name: 'Typing the first line' },
+      { id: 'new-note-writing', name: 'Writing' },
+      { id: 'new-note-bold', name: 'Selection and bold' },
+      { id: 'new-note-styles', name: 'Text style menu' },
+      { id: 'new-note-title', name: 'Title applied' },
+    ],
+  },
 ];
