@@ -372,7 +372,10 @@
 .vn-crumb { padding: var(--gap-2) var(--gap-4); border: none; border-radius: var(--radius-control-m); background: transparent; color: var(--vn-text-tertiary); font: inherit; letter-spacing: var(--vn-tracking-14); cursor: pointer; white-space: nowrap; }
 .vn-crumb[data-hovered] { background: var(--vn-opacity-04); color: var(--vn-text-primary); }
 .vn-crumb-sep { color: var(--vn-text-placeholder); }
-.vn-breadcrumbs { gap: var(--gap-2); }
+.vn-breadcrumbs { gap: var(--gap-2); flex: 0 1 auto; overflow: hidden; }
+/* A long path: every folder is cut with an ellipsis before it pushes the date and the people away */
+.vn-crumb { min-width: var(--size-32); max-width: var(--size-160); overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
+.vn-crumb-sep { flex: none; }
 /* Tablet and mobile: above the title (6.0.a, 6.0.b) */
 .vn-breadcrumbs--note { justify-content: center; flex-wrap: wrap; margin-bottom: var(--gap-8); }
 

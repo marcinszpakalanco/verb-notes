@@ -13,7 +13,7 @@ function newNote(lines = [], first = 'p') {
     notes: { new: { title, folder: 'deal-notes', html, body: [] } },
     recent: ['new', 'series-a', 'q2', 'investor-update', 'pricing'],
     noteId: 'new',
-    bump: 'deal-notes',
+    addTo: { folder: 'deal-notes', note: 'new' },
   };
 }
 const firstLogin = { recent: ['welcome'], noteId: 'welcome' };
@@ -58,6 +58,16 @@ const STATES = {
   'new-note-bold': { ...newNote(['<b>Sample header</b>', WRITING]), select: 'first' }, // 7.3
   'new-note-styles': { ...newNote(['Sample header', WRITING]), select: 'first', styleMenuOpen: true }, // 7.4
   'new-note-title': { ...newNote(['Sample header', WRITING], 'h1'), select: 'first' }, // 7.5
+  // Edge cases, not in Figma: content and states that stretch the layout
+  'edge-folder-open': { noteId: 'fin-2', expanded: ['deal-notes', 'deal-fintech'] },
+  'edge-all-notes': { expanded: ['all'], selectedFolder: 'all' },
+  'edge-empty-folder': { selectedFolder: 'meeting-notes', folderView: 'meeting-notes' },
+  'edge-deep-nesting': { noteId: 'idea-deep-1', expanded: ['product-ideas', 'roadmap', 'roadmap-q1', 'roadmap-mobile', 'roadmap-research'] },
+  'edge-long-title': { noteId: 'edge-long-title', recent: ['edge-long-title', 'series-a', 'q2', 'investor-update', 'pricing'], addTo: { folder: 'deal-notes', note: 'edge-long-title' } },
+  'edge-all-styles': { noteId: 'edge-styles', addTo: { folder: 'templates', note: 'edge-styles' } },
+  'edge-long-note': { noteId: 'edge-long-note', addTo: { folder: 'deal-fintech', note: 'edge-long-note' } },
+  'edge-empty-workspace': { emptyWorkspace: true, recent: [] },
+  'edge-long-workspace': { workspaceName: 'Startups Investment Club Europe', noteId: 'q2' },
 };
 
 // The screens of the prototype: one entry per screen and per state. Its id is the id of a scenario in src/scenarios.js and what ?screen= opens.

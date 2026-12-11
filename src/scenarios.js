@@ -82,4 +82,19 @@ export const scenarios = [
       { id: 'new-note-title', name: 'Title applied' },
     ],
   },
+  {
+    // Not in Figma: content and states that test the layout and the behaviour
+    group: 'Edge cases',
+    items: [
+      { id: 'edge-folder-open', name: 'Folder with subfolders and 39 notes' },
+      { id: 'edge-all-notes', name: 'All: 161 notes with View more' },
+      { id: 'edge-empty-folder', name: 'Empty folder' },
+      { id: 'edge-deep-nesting', name: 'Deep nesting and a long folder name' },
+      { id: 'edge-long-title', name: 'Very long note title' },
+      { id: 'edge-all-styles', name: 'Every text style and list' },
+      { id: 'edge-long-note', name: 'Very long note' },
+      { id: 'edge-long-workspace', name: 'Long workspace name with a note open' },
+      { id: 'edge-empty-workspace', name: 'New workspace with no notes' },
+    ],
+  },
 ];

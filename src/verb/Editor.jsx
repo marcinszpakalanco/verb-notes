@@ -20,6 +20,7 @@ export const TEXT_STYLES = [
 // A note as HTML for the editor: the first line is its title, a heading or Body
 export function noteToHtml(note) {
   if (note.html != null) return note.html;
+  if (note.md != null && !note.body?.length) return markdownToHtml(note.md);
   const t = note.heading ? 'h2' : 'p';
   const parts = (p) => (Array.isArray(p)
     ? p.map((x) => (typeof x === 'string' ? esc(x) : `<a href="#tour" data-action="tour" class="vn-inline-link">${esc(x.video)}</a>`)).join('')

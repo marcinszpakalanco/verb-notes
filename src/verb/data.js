@@ -7,6 +7,7 @@ import avatar4 from '../assets/avatar-4.png';
 import avatar5 from '../assets/avatar-5.png';
 import logoSolve from '../assets/logo-solve.svg';
 import logoLua from '../assets/logo-lua.svg';
+import { makeNotes } from './library.js';
 
 export const me = { firstName: 'John', name: 'John Carter', avatar: avatarJohn };
 
@@ -141,34 +142,75 @@ const P_LOOSE = filler('p', ['Draft - hard conversation', 'Feedback on co-founde
 
 export const recentNotes = ['series-a', 'q2', 'investor-update', 'pricing', 'due-diligence'];
 
-// The folder tree. count: the notes inside (no badge when it is missing); children: subfolders; notes: the notes in it
+// The folder tree: children are subfolders, notes are the notes inside. The counts in the sidebar are worked out from it,
+// so they always match what opens (Deal notes 39, All 161).
+const N = (prefix, folder, domain, titles) => makeNotes(notes, prefix, folder, domain, titles);
+
 export const folders = [
-  { id: 'all', name: 'All', count: 161, inCollapsed: false },
-  { id: 'deal-notes', name: 'Deal notes', count: 39 },
+  { id: 'all', name: 'All', virtual: true, inCollapsed: false },
   {
-    id: 'investor-updates', name: 'Investor updates', count: 16,
+    id: 'deal-notes', name: 'Deal notes',
     children: [
-      { id: 'subfolder', name: 'Subfolder', count: 2, children: [{ id: 'series-a-folder', name: 'Series A', count: 2, notes: ['term-sheet', 'update-draft'] }] },
-      { id: 'another-one', name: 'Another one' },
+      { id: 'deal-fintech', name: 'Fintech', notes: N('fin', 'deal-fintech', 'fintech', ['Ledgerly - first meeting', 'Ledgerly - unit economics', 'PayRail - BaaS risk review', 'Kontra - SME lending model', 'Fintech market sizing 2026', 'Stablecoin payouts - landscape', 'Open banking in the EU - PSD3', 'Card issuing margins']) },
+      { id: 'deal-health', name: 'Healthcare', notes: N('health', 'deal-health', 'healthcare', ['Mira Health - clinical pilot', 'Mira Health - reimbursement path', 'Tidepool - FDA pathway', 'Virtual care economics', 'Remote patient monitoring map', 'Clinic AI scribe comparison', 'Healthcare data compliance notes']) },
+      { id: 'deal-bio', name: 'Biohacking', notes: N('bio', 'deal-bio', 'biohacking', ['Longevity clinics - market scan', 'Glucose monitors for non-diabetics', 'Sleep tech teardown - Somna', 'Peptides - regulatory risk', 'Wearables retention benchmarks', 'Biomarker testing D2C']) },
+      { id: 'deal-climate', name: 'Climate', notes: N('climate', 'deal-climate', 'climate', ['Kelp Robotics - ocean farming', 'Grid storage - long duration', 'Carbon removal offtakes', 'Heat pumps - installer marketplace', 'Climate fintech - green loans']) },
     ],
+    notes: ['series-a', 'q2', ...N('deal', 'deal-notes', 'fintech', ['Seed round memo - Ledgerly', 'Pass memo - Cartwheel AI', 'IC prep - Northvale co-invest', 'Founder call - Mira Health', 'Market map - embedded finance', 'Reference checks - Tidepool', 'Follow-on decision - Quanta Labs', 'Pipeline triage - week 34', 'Secondary offer - Brightloop', 'Valuation notes - Kelp Robotics', 'Thesis - vertical AI for clinics'])],
+  },
+  {
+    id: 'investor-updates', name: 'Investor updates',
+    children: [
+      { id: 'subfolder', name: 'Subfolder', children: [{ id: 'series-a-folder', name: 'Series A', notes: ['term-sheet', 'update-draft'] }] },
+      { id: 'another-one', name: 'Another one', notes: N('lp', 'another-one', 'fund', ['LP letter - Q1 draft', 'LP letter - Q2 draft', 'Fund II close timeline', 'Co-investor list']) },
+    ],
+    notes: ['investor-update', ...N('upd', 'investor-updates', 'fund', ['Investor update - May', 'Investor update - June', 'Portfolio KPIs - H1', 'Down round playbook', 'Board deck - Ledgerly Q3', 'Annual meeting agenda', 'Fund performance summary', 'Reserve allocation notes', 'Mark-ups and mark-downs'])],
   },
   { id: 'meeting-notes', name: 'Meeting notes' },
-  { id: 'pitch-prep', name: 'Pitch prep', count: 2 },
-  { id: 'due-diligence', name: 'Due diligence', count: 1 },
-  { id: 'product-ideas', name: 'Product ideas', count: 8 },
-  { id: 'team', name: 'Team', count: 31 },
-  { id: 'legal', name: 'Legal & compliance', count: 29 },
-  { id: 'templates', name: 'Templates', count: 35 },
+  { id: 'pitch-prep', name: 'Pitch prep', notes: N('pitch', 'pitch-prep', 'fund', ['Demo day pitch - outline', 'Pitch feedback from Andrew']) },
+  { id: 'due-diligence', name: 'Due diligence', notes: ['due-diligence'] },
+  {
+    id: 'product-ideas', name: 'Product ideas',
+    // A deep chain with a long name, for the edge cases of nesting and truncation
+    children: [{ id: 'roadmap', name: 'Roadmap 2027', children: [{ id: 'roadmap-q1', name: 'Q1', children: [{ id: 'roadmap-mobile', name: 'Mobile', children: [{ id: 'roadmap-research', name: 'Customer research and interviews for quick capture', notes: N('idea-deep', 'roadmap-research', 'product', ['Mobile quick capture']) }] }] }] }],
+    notes: ['pricing', ...N('idea', 'product-ideas', 'product', ['AI summaries for long notes', 'Shared folders v2', 'Weekly digest email', 'Template gallery', 'Offline mode', 'Slack import'])],
+  },
+  {
+    id: 'team', name: 'Team',
+    children: [
+      { id: 'team-1on1', name: '1:1s', notes: N('oneonone', 'team-1on1', 'team', ['1:1 - Sarah', '1:1 - James', '1:1 - Sofia', '1:1 - Mia', '1:1 - Ethan', '1:1 - Andrew', '1:1 - Lena', '1:1 - Tom', '1:1 - Omar', '1:1 - Kasia']) },
+      { id: 'team-hiring', name: 'Hiring', notes: N('hiring', 'team-hiring', 'team', ['VP Engineering - scorecard', 'Analyst role - job post', 'Interview loop - platform', 'Candidate debrief - Priya', 'Candidate debrief - Marco', 'Comp bands 2027', 'Referral bonus policy', 'Onboarding checklist - analysts']) },
+      { id: 'team-offsites', name: 'Offsites', notes: N('offsite', 'team-offsites', 'team', ['Lisbon offsite - agenda', 'Offsite retro', 'Team values draft', 'Planning 2027 - themes', 'Offsite budget']) },
+    ],
+    notes: N('team', 'team', 'team', ['Team OKRs Q3', 'Weekly team sync', 'Holiday calendar', 'Tools we use', 'Remote work guidelines', 'Learning budget', 'Team health survey', 'Promotion criteria']),
+  },
+  {
+    id: 'legal', name: 'Legal & compliance',
+    children: [
+      { id: 'legal-contracts', name: 'Contracts', notes: N('contract', 'legal-contracts', 'legal', ['NDA - standard terms', 'SAFE - post-money notes', 'Side letter - Northvale', 'MFN clauses explained', 'Pro-rata rights tracker', 'Board consent - template', 'Option grant process', 'Convertible note terms', 'Data processing agreement', 'Vendor contract - cloud', 'Advisor agreement', 'Employment contract - EU']) },
+      { id: 'legal-compliance', name: 'Compliance', notes: N('compliance', 'legal-compliance', 'legal', ['GDPR checklist', 'AML and KYC for the fund', 'SEC filing calendar', 'Conflict of interest policy', 'Insider trading policy', 'ESG reporting', 'HIPAA basics for health deals', 'SOC 2 readiness', 'Whistleblower policy']) },
+    ],
+    notes: N('legal', 'legal', 'legal', ['Cap table hygiene', 'Legal counsel contacts', 'Trademark filing - Verb', 'IP assignment review', 'Fund LPA highlights', 'Carried interest notes', 'Regulatory watch - AI Act', 'Litigation hold - none']),
+  },
+  {
+    id: 'templates', name: 'Templates',
+    children: [
+      { id: 'tpl-meetings', name: 'Meeting templates', notes: N('tplm', 'tpl-meetings', 'template', ['Founder first call', 'Partner meeting', 'Board meeting', '1:1 template', 'Weekly sync', 'Customer call', 'Expert call', 'Reference check', 'Retro', 'Kickoff']) },
+      { id: 'tpl-memos', name: 'Deal memo templates', notes: N('tpld', 'tpl-memos', 'template', ['Seed memo', 'Series A memo', 'Pass memo', 'IC memo', 'Market map', 'Competitive teardown', 'Due diligence checklist', 'Term sheet comparison', 'Follow-on memo', 'Exit memo']) },
+      { id: 'tpl-updates', name: 'Updates', notes: N('tplu', 'tpl-updates', 'template', ['Monthly investor update', 'LP quarterly letter', 'Portfolio KPI report', 'Board deck outline', 'Team weekly update']) },
+    ],
+    notes: N('tpl', 'templates', 'template', ['Hiring scorecard', 'Job post', 'Interview notes', 'Onboarding plan', 'OKR template', 'Project brief', 'Decision log', 'Postmortem', 'Product spec', 'Research note']),
+  },
 ];
 
 // More folders for the long tree (5.5 and 5.6)
 export const moreFolders = [
-  { id: 'portfolio', name: 'Portfolio', count: 12 },
-  { id: 'lp-relations', name: 'LP relations', count: 9 },
-  { id: 'research', name: 'Research', count: 21 },
-  { id: 'hiring', name: 'Hiring', count: 6 },
-  { id: 'events', name: 'Events', count: 4 },
-  { id: 'fund-ops', name: 'Fund operations', count: 17 },
+  { id: 'portfolio', name: 'Portfolio', notes: N('portfolio', 'portfolio', 'fund', ['Ledgerly - board notes', 'Mira Health - KPIs', 'Kelp Robotics - hiring plan']) },
+  { id: 'lp-relations', name: 'LP relations', notes: N('lprel', 'lp-relations', 'fund', ['LP map', 'Fund III soft circles']) },
+  { id: 'research', name: 'Research', notes: N('research', 'research', 'biohacking', ['Longevity reading list', 'AI in diagnostics', 'Payments infra 2027', 'Agentic commerce']) },
+  { id: 'hiring', name: 'Hiring', notes: N('hire', 'hiring', 'team', ['Venture partner search']) },
+  { id: 'events', name: 'Events', notes: N('events', 'events', 'team', ['Founders dinner - Berlin', 'Web Summit plan']) },
+  { id: 'fund-ops', name: 'Fund operations', notes: N('ops', 'fund-ops', 'fund', ['Capital call calendar', 'Fund admin contacts', 'Audit prep 2026']) },
 ];
 
 // The special folders, a block at the bottom of the sidebar. They expand inline like folders.
@@ -205,3 +247,34 @@ export const SPECIAL_COPY = {
   archive: { emptyTitle: 'Archive is empty', emptyHint: 'Archived notes will appear here.' },
   shared: { emptyTitle: 'Nothing shared yet', emptyHint: 'Notes shared with you will appear here.' },
 };
+
+// Notes the edge cases open: a very long title, every text style, a very long note
+export const edgeNotes = {
+  'edge-long-title': {
+    title: 'Due diligence - NovaTech Series B extension with a secondary sale and a revised option pool for the new leadership team',
+    folder: 'deal-notes',
+    md: '# Due diligence - NovaTech Series B extension with a secondary sale and a revised option pool for the new leadership team\n\nA title this long is cut with an ellipsis in Recent, in the tree and in the tooltip-free breadcrumbs, and wraps in the note.',
+    body: [],
+  },
+  'edge-styles': {
+    title: 'Every text style',
+    folder: 'templates',
+    md: [
+      '# Title: Every text style', '## Heading', '### Subheading', '#### Small Heading', '##### Small Subheading', '###### Label',
+      'Body text with **bold**, *italic*, ~~strikethrough~~ and <u>underline</u> in one line.',
+      '- A bulleted list\n- With a second item\n- And a third, longer one that wraps on a narrow screen to show the indent',
+      '1. A numbered list\n2. Second step\n3. Third step',
+    ].join('\n\n'),
+    body: [],
+  },
+  'edge-long-note': {
+    title: 'Fintech market sizing 2026 - full report',
+    folder: 'deal-fintech',
+    md: Array.from({ length: 8 }, (_, i) => makeLong(i)).join('\n\n'),
+    body: [],
+  },
+};
+function makeLong(i) {
+  const md = notes[`fin-${(i % 8) + 1}`].md.split('\n\n').slice(1).join('\n\n');
+  return i === 0 ? `# Fintech market sizing 2026 - full report\n\n${md}` : `## Part ${i + 1}\n\n${md}`;
+}

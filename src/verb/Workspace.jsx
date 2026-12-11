@@ -8,7 +8,7 @@ import { LogoJewel } from './Logo.jsx';
 import { Onboarding } from './Onboarding.jsx';
 import { Editor, MarkdownView, markdownTitle, markdownToHtml, noteToMarkdown } from './Editor.jsx';
 import {
-  NOTE_DATE, SPECIAL_COPY, collaborators, folders as FOLDERS, me, moreFolders, notes as NOTES, recentNotes, specialFolders, workspaces,
+  NOTE_DATE, SPECIAL_COPY, collaborators, edgeNotes, folders as FOLDERS, me, moreFolders, notes as NOTES, recentNotes, specialFolders, workspaces,
 } from './data.js';
 
 const cx = (...a) => a.filter(Boolean).join(' ');
@@ -16,6 +16,13 @@ const focusRing = ({ isFocusVisible }) => (isFocusVisible ? 'effect-focus-neutra
 const FOLDER_LIMIT = 12; // the tree ends with View more past this many folders (5.6)
 const PRIVATE_NOTES_LIMIT = 6; // and Private past this many loose notes (5.2)
 const SPECIAL_TOP_ROWS = 12; // Private longer than this moves the special block to the top (5.7)
+const NOTES_LIMIT = 20; // a folder lists this many notes, then View more
+
+// Every note of a folder and its subfolders; All holds every note of the tree
+const notesIn = (f) => [...(f.notes || []), ...(f.children || []).flatMap(notesIn)];
+const allNotes = (folders) => folders.filter((f) => !f.virtual).flatMap(notesIn);
+// The empty state of a folder with no notes (Meeting notes)
+const EMPTY_FOLDER = { emptyTitle: 'This folder is empty', emptyHint: 'Notes you add to this folder will appear here.' };
 
 // Desktop from 1024: the sidebar sits beside the note and collapses; below it is a drawer, menus are a bottom sheet.
 function useMedia(query) {
@@ -313,7 +320,8 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
     if (state.renaming === f.id) {
       rows.push(<NameField key={f.id} depth={depth} initial={f.name} onSave={(n) => actions.renameFolder(f.id, n)} onCancel={() => set({ renaming: null })} />);
     } else {
-      const hasContent = (f.children?.length || 0) + (f.notes?.length || 0) > 0;
+      const hasContent = f.virtual || (f.children?.length || 0) + (f.notes?.length || 0) > 0;
+      const count = special ? null : (f.virtual ? allNotes(state.folders) : notesIn(f)).length || null;
       let menu = null;
       if (special && f.menu) menu = menuFor(f, TRASH_ACTIONS, actions.trashAction, state.trashMenu);
       else if (!special && f.id !== 'all') menu = menuFor(f, FOLDER_ACTIONS, actions.folderAction, state.folderMenu === f.id);
@@ -322,7 +330,7 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
           key={f.id}
           icon={special ? f.icon : 'folder'}
           label={f.name}
-          count={f.count}
+          count={count}
           depth={depth}
           selected={isSelectedFolder(f.id)}
           expanded={special || hasContent ? isOpen : undefined}
@@ -333,10 +341,12 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
     }
     if (isOpen) {
       (f.children || []).forEach((c) => rows.push(...nodeRows(c, depth + 1, false)));
-      const list = f.notes || [];
-      const limited = f.id === 'private' && !state.showAllPrivate && list.length > PRIVATE_NOTES_LIMIT;
-      (limited ? list.slice(0, PRIVATE_NOTES_LIMIT) : list).forEach((id) => rows.push(noteRow(id, depth + 1)));
-      if (limited) rows.push(<ViewMore key={`more-${f.id}`} depth={depth + 1} onPress={() => set({ showAllPrivate: true })} />);
+      const list = f.virtual ? allNotes(state.folders) : f.notes || [];
+      const limit = f.id === 'private' ? (state.showAllPrivate ? Infinity : PRIVATE_NOTES_LIMIT) : (state.showAllIn.includes(f.id) ? Infinity : NOTES_LIMIT);
+      list.slice(0, limit).forEach((id) => rows.push(noteRow(id, depth + 1)));
+      if (list.length > limit) {
+        rows.push(<ViewMore key={`more-${f.id}`} depth={depth + 1} onPress={() => (f.id === 'private' ? set({ showAllPrivate: true }) : set((s) => ({ showAllIn: [...s.showAllIn, f.id] })))} />);
+      }
     }
     if (state.newFolder && state.newFolder.parent === f.id) {
       rows.push(<NameField key={`new-${f.id}`} depth={depth + 1} onSave={(n) => actions.addFolder(n, f.id)} onCancel={() => set({ newFolder: null })} />);
@@ -368,7 +378,7 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
         {specialTop && special}
         {!specialTop && (
           <div ref={scrollRef} className={cx('vn-sidebar-tree', fade && 'has-fade')}>
-            <section className="vn-nav-group" aria-labelledby="vn-recent">
+            {state.recent.length > 0 && <section className="vn-nav-group" aria-labelledby="vn-recent">
               <h2 id="vn-recent" className="vn-nav-label">Recent</h2>
               <div className="vn-nav-list">
                 {state.recent.map((id) => {
@@ -386,7 +396,7 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
                   );
                 })}
               </div>
-            </section>
+            </section>}
             <section className="vn-nav-group" aria-labelledby="vn-folders" onPointerEnter={() => setFoldersHover(true)} onPointerLeave={() => setFoldersHover(false)} onFocus={() => setFoldersHover(true)}>
               <div className="vn-nav-label-row">
                 <h2 id="vn-folders" className="vn-nav-label">Folders</h2>
@@ -657,7 +667,6 @@ const dropNote = (list, id) => list.map((f) => ({
   ...(f.notes ? { notes: f.notes.filter((x) => x !== id) } : {}),
   ...(f.children ? { children: dropNote(f.children, id) } : {}),
 }));
-const bump = (list, id, by) => mapTree(list, id, (f) => (f.count != null ? { ...f, count: Math.max(0, f.count + by) } : f));
 
 let uid = 0;
 const newId = (p) => `${p}-${Date.now().toString(36)}-${(uid += 1)}`;
@@ -668,11 +677,14 @@ export function Workspace({ initial = {} }) {
   const isDesktop = useMedia('(min-width: 1024px)');
   const isMobile = useMedia('(max-width: 767px)');
   const { notes: extraNotes, ...rest } = initial;
-  const [notes, setNotes] = useState(() => ({ ...NOTES, ...extraNotes }));
+  const [notes, setNotes] = useState(() => ({ ...NOTES, ...edgeNotes, ...extraNotes }));
   const [state, setState] = useState(() => {
     let folders = rest.longTree ? [...FOLDERS, ...moreFolders] : FOLDERS;
-    if (rest.bump) folders = bump(folders, rest.bump, 1);
-    const special = specialFolders.map((s) => ({ ...s, ...(rest.emptySpecial?.includes(s.id) ? { notes: [], children: [] } : {}) }));
+    // addTo: a scenario's extra note goes into its folder, { folder: id, note: id }
+    if (rest.addTo) folders = mapTree(folders, rest.addTo.folder, (f) => ({ ...f, notes: [rest.addTo.note, ...(f.notes || [])] }));
+    // A new workspace: no notes, no folders but All
+    if (rest.emptyWorkspace) folders = [FOLDERS[0]];
+    const special = specialFolders.map((s) => ({ ...s, ...(rest.emptySpecial?.includes(s.id) || rest.emptyWorkspace ? { notes: [], children: [] } : {}) }));
     return {
       workspaceId: 'startups',
       recent: recentNotes,
@@ -690,6 +702,7 @@ export function Workspace({ initial = {} }) {
       view: 'rich',
       showAllFolders: false,
       showAllPrivate: false,
+      showAllIn: [],
       tooltip: null,
       force: null,
       workspaceName: null,
@@ -715,10 +728,10 @@ export function Workspace({ initial = {} }) {
     pressFolder(f, special) {
       set((s) => {
         const node = treeRef.current[f.id]?.node || f;
-        const has = (node.children?.length || 0) + (node.notes?.length || 0) > 0;
+        const has = node.virtual || (node.children?.length || 0) + (node.notes?.length || 0) > 0;
         const open = s.expanded.includes(f.id);
         const expanded = has || special ? (open ? s.expanded.filter((x) => x !== f.id) : [...s.expanded, f.id]) : s.expanded;
-        const empty = special && !has;
+        const empty = !has;
         return { expanded, selectedFolder: f.id, force: null, ...(empty ? { folderView: f.id, noteId: null, drawerOpen: false } : {}) };
       });
     },
@@ -751,7 +764,7 @@ export function Workspace({ initial = {} }) {
       const s0 = stateRef.current;
       const open = s0.noteId && notesRef.current[s0.noteId];
       const candidate = inFolder || s0.selectedFolder || open?.folder || 'deal-notes';
-      const folder = treeRef.current[candidate] && !['trash', 'archive', 'shared'].includes(candidate) ? candidate : 'deal-notes';
+      const folder = treeRef.current[candidate] && !['all', 'trash', 'archive', 'shared'].includes(candidate) ? candidate : 'deal-notes';
       setNotes((n) => ({ ...n, [id]: { title: 'Untitled', folder, html: '<p><br></p>', body: [] } }));
       set((s) => ({
         recent: [id, ...s.recent].slice(0, 5),
@@ -761,7 +774,7 @@ export function Workspace({ initial = {} }) {
         selectedFolder: null,
         select: 'start',
         view: 'rich',
-        folders: bump(s.folders, folder, 1),
+        folders: mapTree(s.folders, folder, (f) => ({ ...f, notes: [id, ...(f.notes || [])] })),
       }));
     },
     updateNote(id, patch) { setNotes((n) => ({ ...n, [id]: { ...n[id], ...patch } })); },
@@ -781,7 +794,7 @@ export function Workspace({ initial = {} }) {
       set((s) => ({
         recent: s.recent.filter((x) => x !== id),
         noteId: s.noteId === id ? null : s.noteId,
-        folders: bump(dropNote(s.folders, id), from, -1),
+        folders: dropNote(s.folders, id),
         special: dropNote(s.special, id).map((f) => (f.id === to ? { ...f, notes: [id, ...(f.notes || [])] } : f)),
       }));
     },
@@ -791,7 +804,7 @@ export function Workspace({ initial = {} }) {
       setNotes((n) => ({ ...n, [id]: { ...n[id], folder: to, from: undefined } }));
       set((s) => ({
         special: dropNote(s.special, id),
-        folders: bump(mapTree(s.folders, to, (f) => (f.notes ? { ...f, notes: [...f.notes, id] } : f)), to, 1),
+        folders: mapTree(s.folders, to, (f) => ({ ...f, notes: [id, ...(f.notes || [])] })),
       }));
     },
     trashAction(key) {
@@ -850,7 +863,7 @@ export function Workspace({ initial = {} }) {
 
   const ws = { state, set, actions, notes, tree, workspace, isDesktop, isMobile };
   const collapsed = isDesktop && state.sidebar === 'collapsed';
-  const view = state.folderView && SPECIAL_COPY[state.folderView];
+  const view = state.folderView && (SPECIAL_COPY[state.folderView] || EMPTY_FOLDER);
 
   return (
     <div className={cx('vn-app', collapsed && 'is-collapsed')}>
@@ -866,13 +879,15 @@ export function Workspace({ initial = {} }) {
           {!state.noteId && view && (
             <EmptyState
               key={state.folderView}
-              icon={tree[state.folderView]?.node.icon}
+              icon={tree[state.folderView]?.node.icon || 'folder'}
               title={view.emptyTitle}
               hint={view.emptyHint}
               banner={view.banner}
             />
           )}
-          {!state.noteId && !view && <EmptyState />}
+          {!state.noteId && !view && (allNotes(state.folders).length === 0
+            ? <EmptyState title="No notes yet" hint="Create your first note with the + button at the top." />
+            : <EmptyState />)}
         </main>
       </div>
 
