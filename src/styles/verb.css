@@ -1,0 +1,167 @@
+/* Verb Notes: the values of the Figma file "Verb – Notes" (AWuKcEZqrBDdXeVkvniU1c) that Serenity 2.0 has no token for.
+   The prototype follows the Figma screens 1:1 (Marcin, Dec 11, 2026): every value here is a Figma variable of that file or a
+   layout measure of its frames, named after it. Everything else is a Serenity token from tokens.css. */
+
+:root {
+  /* Figma variables of the Verb Notes file */
+  --vn-content-primary: #2b2721;          /* content/primary: headings and the main action */
+  --vn-surface-bg-primary: var(--color-surface-default); /* surface/bg-primary */
+
+  /* Layout measures of the Figma frames */
+  --vn-login-content-width: 440px;        /* 1.0 Default, content */
+  --vn-login-app-width: 1536px;           /* 1.0 Default, the app inside the cover */
+  --vn-login-app-height: 996px;
+  --vn-login-app-inset-x: 80px;
+  --vn-login-app-inset-y: 68px;
+  --vn-login-app-touch-width: 700px;      /* 1.0.a Tablet 768 and 1.0.b Mobile 390 */
+  --vn-login-app-touch-height: 454px;
+  --vn-login-app-mobile-shift: 189px;
+  --vn-login-cover-tablet: 536px;
+  --vn-login-cover-mobile: 496px;
+  --vn-login-fade: 168px;
+}
+
+[data-theme='dark'] {
+  --vn-content-primary: var(--color-text-primary);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) { --vn-content-primary: var(--color-text-primary); }
+}
+
+/* logo: jewel */
+.vn-logo-jewel { display: inline-flex; width: var(--size-24); padding: var(--gap-0); }
+.vn-logo-jewel img { display: block; width: 100%; height: auto; }
+.vn-media-icon { display: block; width: var(--size-20); height: var(--size-20); flex: none; }
+
+/* SocialSignInButton, solid, in the Verb Notes colour (Figma: content/primary fill, Text/OnPrimary/Default label) */
+.srn-social-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap-8);
+  width: 100%;
+  height: var(--component-height-field-l);
+  padding-inline: var(--gap-16) var(--gap-20);
+  padding-block: var(--gap-4);
+  border: var(--stroke-default) solid transparent;
+  border-radius: var(--radius-control-full);
+  background-color: var(--vn-content-primary);
+  color: var(--color-text-onprimary-default);
+  cursor: pointer;
+}
+.srn-social-button--square { border-radius: var(--radius-height-field-l); }
+.srn-social-button[data-hovered] { background-image: linear-gradient(var(--color-fill-staticwhite-tertiary-tinted), var(--color-fill-staticwhite-tertiary-tinted)); }
+.srn-social-button[data-pending] { cursor: default; background-image: none; }
+.srn-social-button[data-disabled] { cursor: default; }
+.srn-social-button[data-disabled] .vn-media-icon { opacity: var(--opacity-disabled); }
+[data-theme='dark'] .srn-social-button { color: var(--color-text-oninverse-default); }
+
+/* 1. Log in */
+.vn-login {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: var(--size-72) 1fr;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--vn-surface-bg-primary);
+  color: var(--vn-content-primary);
+}
+.vn-login-header {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  height: var(--size-72);
+  padding-inline: var(--gap-24);
+}
+.vn-login-content {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  align-self: center;
+  justify-self: center;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-32);
+  width: var(--vn-login-content-width);
+  max-width: calc(100% - var(--gap-48));
+}
+.vn-login-intro { display: flex; flex-direction: column; gap: var(--gap-12); }
+.vn-login-title { margin: var(--gap-0); color: var(--vn-content-primary); }
+.vn-login-text { margin: var(--gap-0); color: var(--color-text-secondary); }
+.vn-login-actions { display: flex; flex-direction: column; gap: var(--gap-12); }
+.vn-login-legal { margin: var(--gap-0); text-align: center; color: var(--color-text-secondary); }
+.vn-login-legal-link { color: var(--vn-content-primary); text-decoration: underline; text-decoration-skip-ink: auto; cursor: pointer; border-radius: var(--radius-control-s); }
+
+.vn-login-cover {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  position: relative;
+  margin: var(--gap-8);
+  overflow: hidden;
+  border-radius: var(--radius-container-xl);
+}
+.vn-login-cover-bg { position: absolute; inset: var(--gap-0); width: 100%; height: 100%; object-fit: cover; }
+.vn-login-cover-bg--touch, .vn-login-cover-fade { display: none; }
+.vn-login-cover-app {
+  position: absolute;
+  left: var(--vn-login-app-inset-x);
+  top: var(--vn-login-app-inset-y);
+  width: var(--vn-login-app-width);
+  height: var(--vn-login-app-height);
+  max-width: none;
+  object-fit: cover;
+}
+
+/* Tablet (Figma 1.0.a Tablet 768): the cover across the top, the text below */
+@media (max-width: 1023px) {
+  .vn-login { display: flex; flex-direction: column; }
+  .vn-login-cover {
+    order: 2;
+    flex: none;
+    height: var(--vn-login-cover-tablet);
+    margin: var(--gap-0);
+    border-radius: var(--radius-container-none);
+  }
+  .vn-login-header { order: 1; }
+  .vn-login-content {
+    order: 3;
+    align-self: center;
+    width: var(--size-480);
+    padding-block-end: var(--gap-48);
+  }
+  .vn-login-cover-bg--desktop { display: none; }
+  .vn-login-cover-bg--touch { display: block; }
+  .vn-login-cover-app {
+    left: 50%;
+    top: var(--vn-login-app-inset-y);
+    width: var(--vn-login-app-touch-width);
+    height: var(--vn-login-app-touch-height);
+    transform: translateX(-50%);
+  }
+  .vn-login-cover-fade {
+    display: block;
+    position: absolute;
+    inset: auto var(--gap-0) var(--gap-0);
+    height: var(--vn-login-fade);
+    background: linear-gradient(to bottom, transparent, var(--vn-surface-bg-primary));
+  }
+  .vn-login-break { display: none; }
+}
+
+/* Mobile (Figma 1.0.b Mobile 390): Title/Medium, the content at the bottom */
+@media (max-width: 767px) {
+  .vn-login-header { padding-inline: var(--gap-16); }
+  /* The cover gives way first, so the title, the button and the legal line always fit above the browser bar. */
+  .vn-login { height: 100dvh; overflow-y: auto; }
+  .vn-login-cover { flex: 0 1 var(--vn-login-cover-mobile); height: auto; min-height: var(--size-160); }
+  .vn-login-cover-app { left: calc(50% + var(--vn-login-app-mobile-shift)); }
+  .vn-login-content {
+    width: 100%;
+    max-width: none;
+    margin-block-start: auto;
+    padding: var(--gap-40) var(--gap-24) calc(var(--gap-16) + var(--frame-bottom));
+  }
+  .vn-login-title { font-size: var(--type-size-56); line-height: var(--type-line-height-56); }
+  .vn-login-break { display: inline; }
+}
