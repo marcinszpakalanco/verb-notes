@@ -116,7 +116,7 @@ export function LinkDialog({ isOpen, mode = 'add', initial = '', notesIndex, onS
 }
 
 /* The bar under a clicked link (9.6): the address and Copy link, Edit link, Remove link. A click elsewhere or Esc closes it. */
-export function LinkBar({ anchor, label, onCopy, onEdit, onRemove, onClose, Tip }) {
+export function LinkBar({ anchor, isNote, onOpen, onCopy, onEdit, onRemove, onClose, Tip }) {
   const triggerRef = useMemo(() => ({ current: anchor }), [anchor]);
   const [copied, setCopied] = useState(false);
   const action = (icon, text, onPress) => (
@@ -138,7 +138,9 @@ export function LinkBar({ anchor, label, onCopy, onEdit, onRemove, onClose, Tip 
       className="vn-link-bar motion-enter-pop motion-exit-pop"
     >
       <Dialog aria-label="Link" className="vn-link-bar-inner">
-        <span className="vn-link-bar-url" title={label}>{copied ? 'Link copied' : label}</span>
+        <Button className={(s) => cx('vn-link-bar-open', 'motion-feedback-hover', focusRing(s))} onPress={onOpen}>
+          {copied ? 'Link copied' : isNote ? 'Open note' : 'Open URL'}
+        </Button>
         <span className="vn-link-bar-gap" aria-hidden="true" />
         {action('copy', 'Copy link', () => { onCopy(); setCopied(true); setTimeout(() => setCopied(false), 1200); })}
         {action('edit', 'Edit link', onEdit)}

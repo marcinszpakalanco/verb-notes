@@ -649,7 +649,13 @@ export function Editor({ note, noteId, onChange, onTour, onOpenNote, notesIndex,
       />
       <LinkBar
         anchor={linkBar}
-        label={linkLabel(linkBar)}
+        isNote={!!linkBar?.getAttribute('href')?.startsWith('#note:')}
+        onOpen={() => {
+          // Open URL opens the address in a new window; a link to a note opens that note (9.6)
+          const href = linkBar.getAttribute('href');
+          setLinkBar(null);
+          if (href.startsWith('#note:')) onOpenNote(href.slice(6)); else window.open(href, '_blank', 'noopener');
+        }}
         Tip={Tip}
         onClose={() => setLinkBar(null)}
         onCopy={() => { try { navigator.clipboard?.writeText(linkBar.href); } catch { /* not allowed in a frame */ } }}

@@ -623,7 +623,14 @@ function NoteView({ ws }) {
     .map(([id, n]) => ({ id, title: n.title, folder: tree[n.folder].node.name })), [notes, tree]);
   const copy = note.folder === 'trash' ? SPECIAL_COPY.trash : root === 'private' && state.noteId !== 'welcome' ? SPECIAL_COPY.private : null;
   return (
-    <article key={state.noteId} className="vn-note motion-enter-fade" aria-label={note.title} tabIndex={state.view === 'markdown' ? 0 : undefined}>
+    <article
+      key={state.noteId}
+      className="vn-note motion-enter-fade"
+      aria-label={note.title}
+      tabIndex={state.view === 'markdown' ? 0 : undefined}
+      // The fade keeps its opacity after it ends, which stops the text toolbar's background blur: drop it once done
+      onAnimationEnd={(e) => { if (e.target === e.currentTarget) e.currentTarget.classList.remove('motion-enter-fade'); }}
+    >
       {isMobile && <NoteMeta />}
       <div className={cx('vn-note-content', state.view === 'markdown' && 'is-markdown')}>
         {!isDesktop && <Breadcrumbs ws={ws} className="vn-breadcrumbs--note" />}
