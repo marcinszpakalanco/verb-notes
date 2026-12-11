@@ -83,6 +83,38 @@ export const scenarios = [
     ],
   },
   {
+    group: '8. Checklists',
+    items: [
+      { id: 'checklist', name: 'Checklist' },
+      { id: 'checklist-hover', name: 'Checkbox hover' },
+      { id: 'checklist-new', name: 'New item after Enter' },
+    ],
+  },
+  {
+    group: '9. Add link',
+    items: [
+      { id: 'link-selected', name: 'Text selected' },
+      { id: 'link-dialog', name: 'Add link: empty' },
+      { id: 'link-url', name: 'Add link: address pasted' },
+      { id: 'link-added', name: 'Link added' },
+      { id: 'link-search', name: 'Add link: notes found' },
+      { id: 'link-note', name: 'Link to a note added' },
+      { id: 'link-bar', name: 'Link clicked: actions' },
+      { id: 'link-edit', name: 'Edit link' },
+      { id: 'link-removed', name: 'Link removed' },
+    ],
+  },
+  {
+    group: '10. Tables',
+    items: [
+      { id: 'table-button', name: 'Table button' },
+      { id: 'table', name: 'Table' },
+      { id: 'table-cell', name: 'Cell active' },
+      { id: 'table-row-menu', name: 'Row menu' },
+      { id: 'table-col-menu', name: 'Column menu' },
+    ],
+  },
+  {
     // Not in Figma: content and states that test the layout and the behaviour
     group: 'Edge cases',
     items: [

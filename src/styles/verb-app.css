@@ -49,6 +49,17 @@
   --vn-line-34: 34px;                  /* Heading H 24 */
   --vn-crumb-separator: #dcdcdc;       /* the slash between breadcrumbs */
   --vn-caret: #3f51f4;                 /* _text field: text selection */
+  --vn-check-fill: #516dff;            /* checkbox selected, table handle and selection (8, 10) */
+  --vn-check-border: #0000001a;        /* checkbox default, table borders (Border/10) */
+  --vn-check-text-done: #696969;       /* a checked item */
+  --vn-handle: #eaeaea;                /* table handle (10.2) */
+  --vn-shadow-link-dialog: 0 0 12px #00000014;
+  --vn-link-dialog-width: 540px;       /* 9.1 */
+  --vn-link-dialog-width-mobile: 350px;/* 9.1.b */
+  --vn-link-submit: #3f51f4;           /* Add / Save */
+  --vn-table-width: 800px;
+  --vn-table-menu-width: 208px;        /* 10.3, 10.4 */
+  --vn-link-bar-url-max: 200px;        /* 9.6 */
   --vn-tracking-12: -0.4px;
   --vn-tracking-14: -0.45px;
   --vn-tracking-16: -0.5px;
@@ -231,8 +242,9 @@
 .vn-sidebar-tree { display: flex; flex: 1; flex-direction: column; gap: var(--gap-24); min-height: 0; overflow-x: clip; overflow-y: auto; }
 .vn-sidebar-tree.has-fade { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--size-40)), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - var(--size-40)), transparent); }
 .vn-nav-group--special { flex: none; max-height: 60%; overflow-x: clip; overflow-y: auto; }
-/* Private with a long tree: the block moves to the top and fills the height (5.2, 5.7) */
-.vn-nav-group--special.is-top { flex: 1; max-height: none; }
+/* Private with a long tree: the block joins the scrolling list under Folders and opens scrolled to the top; Recent and
+   Folders are one scroll up (5.2, 5.7) */
+.vn-nav-group--special.is-top { flex: none; min-height: 100%; max-height: none; overflow: visible; }
 .vn-nav-group { display: flex; flex-direction: column; gap: var(--gap-8); }
 .vn-nav-label-row { display: flex; align-items: center; justify-content: space-between; height: var(--size-20); padding-inline: var(--gap-12) var(--gap-8); }
 .vn-nav-label { display: flex; align-items: center; height: var(--size-20); padding-inline: var(--gap-12); color: var(--vn-text-quaternary); font-size: var(--type-size-12); font-weight: var(--type-weight-regular); line-height: var(--type-line-height-16); letter-spacing: var(--vn-tracking-12); }
@@ -451,7 +463,7 @@
   flex: 1 0 auto;
   flex-direction: column;
   gap: var(--type-line-height-18);
-  width: min(var(--vn-note-width), 100%);
+  width: min(calc(var(--vn-note-width) + var(--gap-12) * 2), 100%); /* the text is 800 wide (Figma x 440 at 1440) */
   margin-inline: auto;
   padding: var(--gap-28) var(--gap-12) calc(var(--gap-32) + var(--frame-bottom));
   color: var(--vn-text-secondary);
@@ -466,7 +478,7 @@
 /* ---------- Editor (7.0 to 7.5): the text styles of the Body menu ---------- */
 .vn-editor { display: flex; flex-direction: column; padding-bottom: var(--gap-80); gap: var(--type-line-height-18); min-height: var(--size-96); outline: none; caret-color: var(--vn-caret); }
 .vn-editor > * { margin: var(--gap-0); }
-.vn-editor > :first-child + * { margin-top: calc(var(--gap-2) * -1); } /* 16 under the title (Figma), 18 between the other blocks */
+.vn-editor > :is(h1, h2, h3, h4, h5, h6):first-child + * { margin-top: calc(var(--gap-2) * -1); } /* 16 under a heading title (6.1, 7.5), 18 under a Body title (7.3, 9.0) and between the other blocks */
 .vn-editor :is(p, li) { color: var(--vn-text-secondary); font-size: var(--type-size-14); line-height: var(--type-line-height-18); }
 .vn-editor h1 { color: var(--vn-text-primary); font-size: var(--type-size-24); font-weight: var(--type-weight-regular); line-height: var(--type-line-height-32); letter-spacing: var(--vn-tracking-24); }
 .vn-editor h2 { color: var(--vn-text-secondary); font-size: var(--type-size-20); font-weight: var(--type-weight-medium); line-height: var(--type-line-height-28); }
@@ -483,7 +495,7 @@
 .vn-style-key { color: var(--vn-text-quaternary); font-family: inherit; font-size: var(--type-size-14); line-height: var(--type-line-height-18); }
 
 /* ---------- Markdown view (6.4) ---------- */
-.vn-note-content.is-markdown { width: min(var(--vn-note-width), 100%); }
+.vn-note-content.is-markdown { width: min(calc(var(--vn-note-width) + var(--gap-12) * 2), 100%); }
 .vn-markdown { margin: var(--gap-0); color: var(--vn-text-secondary); font-family: var(--type-family-mono); font-size: var(--type-size-14); line-height: var(--type-line-height-18); white-space: pre-wrap; word-break: break-word; }
 .vn-md-syntax { color: var(--vn-markdown-syntax); }
 /* Editable: the text field lies over the coloured copy, same font and wrapping, its own text transparent (6.4) */
@@ -604,3 +616,94 @@
 }
 /* A quiet frame around the Markdown field while it has the focus (WCAG 2.4.7) */
 .vn-markdown-input:focus-visible { border-radius: var(--radius-control-s); box-shadow: 0 0 0 var(--gap-8) var(--color-surface-default), 0 0 0 calc(var(--gap-8) + var(--stroke-default)) var(--vn-border-16); }
+
+
+/* ---------- 8. Checklists ---------- */
+.vn-editor .vn-checklist { display: flex; flex-direction: column; gap: var(--gap-8); padding: var(--gap-0); list-style: none; }
+.vn-editor .vn-checklist > li { display: flex; align-items: center; gap: var(--gap-8); min-height: var(--size-20); color: var(--vn-text-secondary); }
+.vn-checkbox { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--size-16); height: var(--size-16); border: var(--stroke-default) solid var(--vn-check-border); border-radius: var(--radius-control-s); background: var(--color-surface-default); cursor: pointer; user-select: none; transition: border-color var(--motion-duration-feedback) ease, background-color var(--motion-duration-feedback) ease; }
+.vn-checkbox svg { width: var(--size-12); height: var(--size-12); fill: none; stroke: var(--color-surface-default); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.vn-checkbox:hover, .vn-checkbox.is-hovered { border-color: var(--vn-text-primary); }
+.vn-checklist > li[data-checked='true'] .vn-checkbox { border-color: var(--vn-border-08); background: var(--vn-check-fill); }
+.vn-checklist > li[data-checked='true'] .vn-checkbox svg { opacity: 1; }
+.vn-check-text { flex: 1; min-width: 0; outline: none; }
+.vn-checklist > li[data-checked='true'] .vn-check-text { color: var(--vn-check-text-done); text-decoration: line-through; }
+
+/* ---------- 9. Links ---------- */
+.vn-editor a.vn-link { color: var(--vn-text-interactive); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.vn-dialog--link { width: min(var(--vn-link-dialog-width), 100%); box-shadow: var(--vn-shadow-link-dialog); overflow: visible; }
+.vn-dialog-top--link { position: relative; display: block; padding: var(--gap-20) var(--gap-20) var(--gap-8); }
+.vn-dialog-top--link .vn-dialog-title { margin: var(--gap-0); padding: var(--gap-0) var(--gap-40) var(--gap-0) var(--gap-0); }
+.vn-dialog-top--link > .vn-icon-button { position: absolute; top: var(--gap-12); right: var(--gap-12); }
+.vn-link-content { display: flex; flex-direction: column; gap: var(--gap-16); padding: var(--gap-8) var(--gap-12) var(--gap-24); }
+.vn-link-row { display: flex; align-items: center; gap: var(--gap-8); padding-inline: var(--gap-8); }
+.vn-link-row.is-stacked { flex-direction: column; align-items: stretch; }
+.vn-link-field { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--gap-4); height: var(--size-48); padding: var(--gap-4) var(--gap-4) var(--gap-4) var(--gap-16); border: var(--stroke-default) solid var(--vn-border-16); border-radius: var(--radius-control-full); background: var(--color-surface-default); }
+.vn-link-field.is-filled { border-color: transparent; background: var(--vn-opacity-04); }
+.vn-link-field .vn-icon-button { border-radius: var(--radius-control-full); }
+.vn-link-input { flex: 1; min-width: 0; height: 100%; padding: var(--gap-0); border: none; background: none; outline: none; color: var(--vn-text-primary); caret-color: var(--vn-caret); font: inherit; font-size: var(--type-size-16); line-height: var(--type-line-height-20); letter-spacing: var(--vn-tracking-16); text-overflow: ellipsis; }
+.vn-link-input::placeholder { color: var(--vn-input-placeholder); }
+.vn-link-submit { flex: none; height: var(--size-48); padding-inline: var(--gap-14); border: none; border-radius: var(--radius-control-full); background: var(--vn-link-submit); color: var(--color-surface-default); font: inherit; font-size: var(--type-size-16); line-height: var(--type-line-height-20); letter-spacing: var(--vn-tracking-16); cursor: pointer; }
+.vn-link-submit[data-disabled] { background: var(--vn-button-secondary); color: var(--vn-border-16); cursor: default; }
+.vn-link-submit[data-hovered]:not([data-disabled]) { filter: brightness(1.08); }
+.vn-link-suggestions { display: flex; flex-direction: column; gap: var(--gap-8); }
+.vn-link-list { display: flex; flex-direction: column; }
+.vn-link-option { display: flex; align-items: center; gap: var(--gap-12); height: var(--size-40); padding: var(--gap-6) var(--gap-4) var(--gap-6) var(--gap-12); border-radius: var(--radius-control-l); color: var(--vn-icon-secondary); cursor: pointer; }
+.vn-link-option.is-active { background: var(--vn-opacity-04); }
+.vn-link-option-title { flex: 1; min-width: 0; overflow: hidden; color: var(--vn-text-secondary); font-size: var(--type-size-14); line-height: var(--type-line-height-18); letter-spacing: var(--vn-tracking-14); white-space: nowrap; text-overflow: ellipsis; }
+.vn-link-option-folder { flex: none; display: inline-flex; align-items: center; height: var(--size-24); padding: var(--gap-4) var(--gap-8); color: var(--vn-text-tertiary); font-size: var(--type-size-12); line-height: var(--type-line-height-16); letter-spacing: var(--vn-tracking-12); }
+@media (max-width: 767px) { .vn-dialog--link { width: min(var(--vn-link-dialog-width-mobile), 100%); } }
+
+.vn-link-bar { border: var(--stroke-default) solid var(--vn-border-08); border-radius: var(--radius-control-l); background: var(--color-surface-default); box-shadow: var(--vn-shadow-menu); outline: none; }
+.vn-link-bar-inner { display: flex; align-items: center; gap: var(--gap-2); height: var(--size-40); padding: var(--gap-4) var(--gap-4) var(--gap-4) var(--gap-12); outline: none; }
+.vn-link-bar-url { width: var(--vn-link-bar-url-max); overflow: hidden; color: var(--vn-text-secondary); font-size: var(--type-size-14); line-height: var(--type-line-height-18); letter-spacing: var(--vn-tracking-14); white-space: nowrap; text-overflow: ellipsis; }
+.vn-link-bar-gap { width: var(--gap-8); }
+.vn-link-bar .vn-icon-button { border-radius: var(--radius-control-full); }
+
+/* ---------- 10. Tables ---------- */
+.vn-editor-wrap { position: relative; }
+.vn-editor .vn-table-wrap { max-width: 100%; overflow-x: auto; outline: none; }
+.vn-editor .vn-table-wrap:focus-visible { outline: 2px solid var(--vn-text-primary); outline-offset: 2px; }
+.vn-editor .vn-table { width: max(100%, var(--vn-table-width)); max-width: none; border-collapse: collapse; table-layout: fixed; border: var(--stroke-default) solid var(--vn-check-border); }
+.vn-editor .vn-table td { height: var(--size-36); padding: var(--gap-6) var(--gap-12); border: var(--stroke-default) solid var(--vn-check-border); color: var(--vn-text-tertiary); font-size: var(--type-size-14); line-height: var(--type-line-height-18); letter-spacing: var(--vn-tracking-14); vertical-align: top; overflow-wrap: anywhere; }
+.vn-table-handle { position: absolute; z-index: 2; display: inline-flex; align-items: center; justify-content: center; padding: var(--gap-0); border: none; border-radius: var(--radius-control-s); background: var(--vn-handle); color: var(--vn-text-secondary); cursor: pointer; }
+.vn-table-handle svg { width: var(--size-12); height: var(--size-12); }
+.vn-table-handle--row { width: var(--size-16); height: var(--size-24); }
+.vn-table-handle--col { width: var(--size-24); height: var(--size-16); }
+.vn-table-handle.is-active { background: var(--vn-check-fill); color: var(--color-surface-default); }
+.vn-table-selection { position: absolute; z-index: 1; border: 2px solid var(--vn-check-fill); pointer-events: none; }
+.vn-menu-popover--table { width: calc(var(--vn-table-menu-width) + var(--stroke-default) * 2); } /* 208 inside its border: items 200 */
+@media (max-width: 1023px) { .vn-editor .vn-table { width: var(--vn-table-width); } }
+
+/* Verb keeps the Figma type sizes at every width (8.0.b, 9.4.b: Body 14/18 on mobile). Serenity's tokens grow the
+   text below 1024; the app sets them back to their desktop values here, without changing Serenity's files. */
+@media (max-width: 1023px) {
+  :root {
+    --type-size-12: 12px;
+    --type-size-14: 14px;
+    --type-size-24: 24px;
+    --type-size-28: 28px;
+    --type-size-32: 32px;
+    --type-size-36: 36px;
+    --type-size-42: 42px;
+    --type-size-48: 48px;
+    --type-size-56: 56px;
+    --type-size-64: 64px;
+    --type-size-72: 72px;
+    --type-size-96: 96px;
+    --type-size-128: 128px;
+    --type-size-160: 160px;
+    --type-size-body-reading: 20px;
+    --type-line-height-16: 16px;
+    --type-line-height-32: 32px;
+    --type-line-height-40: 40px;
+    --type-line-height-48: 48px;
+    --type-line-height-56: 56px;
+    --type-line-height-72: 72px;
+    --type-line-height-104: 104px;
+    --type-line-height-144: 144px;
+    --type-line-height-176: 176px;
+    --type-line-height-body-s: 18px;
+    --type-line-height-body-m: 20px;
+  }
+}

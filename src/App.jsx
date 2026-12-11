@@ -1,10 +1,19 @@
 import React, { useState } from 'react';
 import { LogIn } from './screens/LogIn.jsx';
 import { Workspace } from './verb/Workspace.jsx';
+import { DD_CHECKLIST, ddMarkdown } from './verb/data.js';
 
 // The states the app opens in, one per scenario (Figma frame in the comment). Below 1024 the sidebar is a drawer, so the
 // collapsed-sidebar states (4.x, desktop only) open with the note and the drawer closed there.
 // Section 7 starts from a new note in Deal notes; lines: its paragraphs, first: the tag of its first line
+// Sections 8 to 10 open the due diligence note in a given state (its Markdown), with extra state for the editor
+const LINK_URL = 'https://fieldline.com/case-studies/novatech';
+const dd = (md, extra = {}) => ({
+  notes: { 'due-diligence': { title: 'Due diligence - NovaTech', folder: 'due-diligence', body: [], md } },
+  noteId: 'due-diligence',
+  ...extra,
+});
+const LINKED = ddMarkdown.link(`[Fieldline](${LINK_URL})`);
 const WRITING = "Investing in startups offers the potential for outsized returns, but it demands patience, conviction, and a high tolerance for uncertainty. Unlike public markets, where information is abundant and liquidity is immediate, early-stage investing requires backing teams and ideas long before product-market fit is proven. The best venture investors don't just provide capital — they bring networks, operational insight, and strategic guidance that help founders navigate the chaotic early years. Diversification across a portfolio of bets is essential, since most startups will fail, and returns tend to follow a power-law distribution where a single breakout company can define an entire fund's performance. For those willing to embrace the risk, startup investing remains one of the most dynamic ways to participate in innovation and long-term value creation.";
 function newNote(lines = [], first = 'p') {
   const html = lines.length ? lines.map((l, i) => (i === 0 ? `<${first}>${l}</${first}>` : `<p>${l}</p>`)).join('') : '<p><br></p>';
@@ -58,6 +67,23 @@ const STATES = {
   'new-note-bold': { ...newNote(['<b>Sample header</b>', WRITING]), select: 'first' }, // 7.3
   'new-note-styles': { ...newNote(['Sample header', WRITING]), select: 'first', styleMenuOpen: true }, // 7.4
   'new-note-title': { ...newNote(['Sample header', WRITING], 'h1'), select: 'first' }, // 7.5
+  'checklist': dd(ddMarkdown.checklist(DD_CHECKLIST)), // 8.0
+  'checklist-hover': dd(ddMarkdown.checklist(DD_CHECKLIST), { editor: { hoverCheck: 2 } }), // 8.1
+  'checklist-new': dd(ddMarkdown.checklist([...DD_CHECKLIST, [false, '']]), { select: { checkEnd: true } }), // 8.2
+  'link-selected': dd(ddMarkdown.base, { select: { text: 'Fieldline' } }), // 9.0
+  'link-dialog': dd(ddMarkdown.base, { select: { text: 'Fieldline' }, editor: { linkDialog: 'add' } }), // 9.1
+  'link-url': dd(ddMarkdown.base, { select: { text: 'Fieldline' }, editor: { linkDialog: 'add', linkValue: LINK_URL } }), // 9.2
+  'link-added': dd(LINKED, { select: { caret: 'Fieldline' } }), // 9.3
+  'link-search': dd(ddMarkdown.base.replace('end of the month.', 'end of the month. See '), { select: { caret: 'month. See ' }, editor: { linkDialog: 'add', linkValue: 'pipeline' } }), // 9.4
+  'link-note': dd(ddMarkdown.noteLink, { select: { caret: 'review' } }), // 9.5
+  'link-bar': dd(LINKED, { select: { caret: 'Fieldline', link: 0 } }), // 9.6
+  'link-edit': dd(LINKED, { select: { text: 'Fieldline' }, editor: { linkDialog: 'edit', linkValue: LINK_URL } }), // 9.7
+  'link-removed': dd(ddMarkdown.base, { select: { caret: 'Fieldline' } }), // 9.8
+  'table-button': dd(ddMarkdown.base, { select: { caret: 'end of the month.' }, editor: { hoverTable: true } }), // 10.0
+  'table': dd(ddMarkdown.table), // 10.1
+  'table-cell': dd(ddMarkdown.table, { select: { cell: [2, 1] } }), // 10.2
+  'table-row-menu': dd(ddMarkdown.table, { select: { cell: [2, 1] }, editor: { tableMenu: 'row' } }), // 10.3
+  'table-col-menu': dd(ddMarkdown.table, { select: { cell: [2, 1] }, editor: { tableMenu: 'col' } }), // 10.4
   // Edge cases, not in Figma: content and states that stretch the layout
   'edge-folder-open': { noteId: 'fin-2', expanded: ['deal-notes', 'deal-fintech'] },
   'edge-all-notes': { expanded: ['all'], selectedFolder: 'all' },

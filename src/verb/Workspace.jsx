@@ -365,8 +365,16 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
   // Private holding a long tree moves the special block to the top, and the folder tree scrolls out of view (5.2, 5.7)
   const specialTop = state.expanded.includes('private') && specialRows.length > SPECIAL_TOP_ROWS;
 
+  // When Private opens long, the list scrolls so the special block starts at the top; Recent and Folders stay above it,
+  // one scroll up (5.7)
+  const specialRef = useRef(null);
+  useLayoutEffect(() => {
+    if (!specialTop || !scrollRef.current || !specialRef.current) return;
+    scrollRef.current.scrollTop = specialRef.current.offsetTop - scrollRef.current.offsetTop;
+  }, [specialTop]);
+
   const special = (
-    <section className={cx('vn-nav-group', 'vn-nav-group--special', specialTop && 'is-top')} aria-label="Special folders">
+    <section ref={specialRef} className={cx('vn-nav-group', 'vn-nav-group--special', specialTop && 'is-top')} aria-label="Special folders">
       <div className="vn-nav-list">{specialRows}</div>
     </section>
   );
@@ -380,8 +388,7 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
           : <IconButton icon="sidebar" label="Collapse sidebar" square onPress={onCollapse} tipPlacement="bottom" className={cx('vn-sidebar-toggle', state.noteId && 'is-visible')} />}
       </div>
       <div className={cx('vn-sidebar-menu', specialTop && 'is-special-top')}>
-        {specialTop && special}
-        {!specialTop && (
+        {(
           <div ref={scrollRef} className={cx('vn-sidebar-tree', fade && 'has-fade')}>
             {state.recent.length > 0 && <section className="vn-nav-group" aria-labelledby="vn-recent">
               <h2 id="vn-recent" className="vn-nav-label">Recent</h2>
@@ -415,6 +422,7 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
                 )}
               </div>
             </section>
+            {specialTop && special}
           </div>
         )}
         {!specialTop && special}
@@ -609,6 +617,10 @@ function NoteView({ ws }) {
   const { state, actions, isDesktop, isMobile, notes, tree } = ws;
   const note = notes[state.noteId];
   const root = tree[note.folder]?.path[0]?.id;
+  // The notes a link can point to (9.4): every note outside Trash, with the name of its folder
+  const notesIndex = useMemo(() => Object.entries(notes)
+    .filter(([, n]) => n.folder !== 'trash' && tree[n.folder])
+    .map(([id, n]) => ({ id, title: n.title, folder: tree[n.folder].node.name })), [notes, tree]);
   const copy = note.folder === 'trash' ? SPECIAL_COPY.trash : root === 'private' && state.noteId !== 'welcome' ? SPECIAL_COPY.private : null;
   return (
     <article key={state.noteId} className="vn-note motion-enter-fade" aria-label={note.title} tabIndex={state.view === 'markdown' ? 0 : undefined}>
@@ -636,6 +648,10 @@ function NoteView({ ws }) {
               onTour={actions.replayTour}
               select={state.select}
               styleMenuOpen={state.styleMenuOpen}
+              initial={state.editor || {}}
+              isMobile={isMobile}
+              notesIndex={notesIndex}
+              onOpenNote={(id) => notes[id] && actions.openNote(id)}
               Tip={Tip}
             />
           )}
@@ -727,7 +743,7 @@ export function Workspace({ initial = {} }) {
 
   const actions = useMemo(() => ({
     openNote(id) {
-      set({ noteId: id, drawerOpen: false, force: null, selectedFolder: null, folderView: null, select: null, styleMenuOpen: false });
+      set({ noteId: id, drawerOpen: false, force: null, selectedFolder: null, folderView: null, select: null, styleMenuOpen: false, editor: null });
     },
     // A folder row: opens or closes it and marks it; an empty special folder shows its empty state (5.3, 5.4)
     pressFolder(f, special) {

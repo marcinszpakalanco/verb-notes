@@ -1,10 +1,13 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Button, Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Button, Menu, MenuItem, MenuTrigger, Popover, Separator } from 'react-aria-components';
 import { Icon } from './icons.jsx';
+import { LinkBar, LinkDialog } from './LinkTools.jsx';
+import { checkItem, esc, htmlToMarkdown, linkHtml, markdownTitle, markdownToHtml, noteToHtml, noteToMarkdown, tableHtml } from './rich.js';
+
+export { markdownTitle, markdownToHtml, noteToHtml, noteToMarkdown, htmlToMarkdown };
 
 const cx = (...a) => a.filter(Boolean).join(' ');
 const focusRing = ({ isFocusVisible }) => (isFocusVisible ? 'effect-focus-neutral' : '');
-const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 // The text styles of the Body menu (7.4), each with its shortcut
 export const TEXT_STYLES = [
@@ -17,85 +20,6 @@ export const TEXT_STYLES = [
   { tag: 'p', label: 'Body', key: 'P' },
 ];
 
-// A note as HTML for the editor: the first line is its title, a heading or Body
-export function noteToHtml(note) {
-  if (note.html != null) return note.html;
-  if (note.md != null && !note.body?.length) return markdownToHtml(note.md);
-  const t = note.heading ? 'h2' : 'p';
-  const parts = (p) => (Array.isArray(p)
-    ? p.map((x) => (typeof x === 'string' ? esc(x) : `<a href="#tour" data-action="tour" class="vn-inline-link">${esc(x.video)}</a>`)).join('')
-    : esc(p).replace(/\n/g, '<br>'));
-  return [`<${t}>${esc(note.title)}</${t}>`, ...note.body.map((p) => `<p>${parts(p)}</p>`)].join('');
-}
-
-// The same note as Markdown (6.4): the note's own Markdown, or one made from its text
-export function noteToMarkdown(note) {
-  if (note.md != null) return note.md; // written in Markdown, or the note's own Markdown not yet edited as rich text
-  const div = document.createElement('div');
-  div.innerHTML = noteToHtml(note);
-  const inline = (node) => Array.from(node.childNodes).map((n) => {
-    if (n.nodeType === 3) return n.textContent;
-    const tag = n.nodeName.toLowerCase();
-    const inner = inline(n);
-    if (tag === 'br') return '\n';
-    if (tag === 'b' || tag === 'strong') return `**${inner}**`;
-    if (tag === 'i' || tag === 'em') return `*${inner}*`;
-    if (tag === 's' || tag === 'strike') return `~~${inner}~~`;
-    if (tag === 'u') return `<u>${inner}</u>`;
-    if (tag === 'a') return `[${inner}](${n.getAttribute('href') || ''})`;
-    return inner;
-  }).join('');
-  return Array.from(div.children).map((el) => {
-    const tag = el.nodeName.toLowerCase();
-    const level = /^h([1-6])$/.exec(tag);
-    if (level) return `${'#'.repeat(Number(level[1]))} ${inline(el)}`;
-    if (tag === 'ul') return Array.from(el.children).map((li) => `- ${inline(li)}`).join('\n');
-    if (tag === 'ol') return Array.from(el.children).map((li, i) => `${i + 1}. ${inline(li)}`).join('\n');
-    return inline(el);
-  }).join('\n\n');
-}
-
-// Markdown back to the note's rich text: headings, lists, paragraphs (lines kept), bold, italic, strike, underline, links
-export function markdownToHtml(md) {
-  const inline = (t) => esc(t)
-    .replace(/&lt;u&gt;(.*?)&lt;\/u&gt;/g, '<u>$1</u>')
-    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
-    .replace(/~~(.+?)~~/g, '<s>$1</s>')
-    .replace(/(^|[^*])\*([^*]+)\*/g, '$1<i>$2</i>')
-    .replace(/\[([^\]]+)\]\(#tour\)/g, '<a href="#tour" data-action="tour" class="vn-inline-link">$1</a>')
-    .replace(/\[([^\]]+)\]\(([^)]*)\)/g, '<a href="$2">$1</a>');
-  const out = [];
-  let para = [];
-  let list = null;
-  const flush = () => {
-    if (para.length) { out.push(`<p>${para.map(inline).join('<br>')}</p>`); para = []; }
-    if (list) { out.push(`<${list.tag}>${list.items.map((i) => `<li>${inline(i)}</li>`).join('')}</${list.tag}>`); list = null; }
-  };
-  md.split('\n').forEach((line) => {
-    const h = /^(#{1,6})\s+(.*)$/.exec(line);
-    const ul = /^[-*]\s+(.*)$/.exec(line);
-    const ol = /^\d+\.\s+(.*)$/.exec(line);
-    if (!line.trim()) { flush(); return; }
-    if (h) { flush(); out.push(`<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`); return; }
-    if (ul || ol) {
-      const tag = ul ? 'ul' : 'ol';
-      if (para.length) { out.push(`<p>${para.map(inline).join('<br>')}</p>`); para = []; }
-      if (list && list.tag !== tag) flush();
-      if (!list) list = { tag, items: [] };
-      list.items.push((ul || ol)[1]);
-      return;
-    }
-    if (list) flush();
-    para.push(line);
-  });
-  flush();
-  return out.join('') || '<p><br></p>';
-}
-
-// The title of a note written in Markdown: its first line without the syntax
-export const markdownTitle = (md) => (md.split('\n').find((l) => l.trim()) || '')
-  .replace(/^#{1,6}\s+|^[-*]\s+|^\d+\.\s+/, '').replace(/\*\*|~~|<\/?u>/g, '').trim() || 'Untitled';
-
 const highlight = (text) => {
   const lines = text.split('\n');
   return lines.map((line, i) => {
@@ -107,18 +31,10 @@ const highlight = (text) => {
 // 6.4: the note as Markdown, editable. A text field over the same text drawn with its syntax colours (headings, a table
 // header), so the colours stay while the person types; the rich text follows on every change.
 export function MarkdownView({ text, onChange }) {
-  const ref = useRef(null);
   return (
     <div className="vn-markdown-edit">
       <pre className="vn-markdown" aria-hidden="true">{highlight(text)}{' '}</pre>
-      <textarea
-        ref={ref}
-        className="vn-markdown vn-markdown-input"
-        aria-label="Note in Markdown"
-        spellCheck={false}
-        value={text}
-        onChange={(e) => onChange(e.target.value)}
-      />
+      <textarea className="vn-markdown vn-markdown-input" aria-label="Note in Markdown" spellCheck={false} value={text} onChange={(e) => onChange(e.target.value)} />
     </div>
   );
 }
@@ -127,16 +43,15 @@ const FORMATS = [
   ['bold', 'Bold', 'bold'], ['italic', 'Italic', 'italic'], ['underline', 'Underline', 'underline'], ['strike', 'Strikethrough', 'strikeThrough'],
   ['numbered', 'Numbered list', 'insertOrderedList'], ['bullets', 'Bulleted list', 'insertUnorderedList'],
 ];
-const LATER = [['table', 'Table'], ['image', 'Image'], ['link', 'Link']];
 
-function ToolbarButton({ icon, label, active, onPress, Tip }) {
+function ToolbarButton({ icon, label, active, onPress, Tip, forceHover }) {
   return (
-    <Tip label={label} placement="top">
+    <Tip label={label} placement="top" defaultOpen={forceHover}>
       <Button
         aria-label={label}
         aria-pressed={active}
         onPress={onPress}
-        className={(s) => cx('vn-icon-button', 'vn-icon-button--32', active && 'is-active', 'motion-feedback-hover', focusRing(s))}
+        className={(s) => cx('vn-icon-button', 'vn-icon-button--32', active && 'is-active', forceHover && 'is-hovered', 'motion-feedback-hover', focusRing(s))}
       >
         <Icon name={icon} />
       </Button>
@@ -144,40 +59,256 @@ function ToolbarButton({ icon, label, active, onPress, Tip }) {
   );
 }
 
-/* The note editor (7.0 to 7.5): the note as editable rich text, the first line is the title, and the text toolbar at the
-   bottom (its Body menu holds the text styles). select: 'first' selects the first line, 'end' puts the cursor at the end. */
-export function Editor({ note, noteId, onChange, onTour, select, styleMenuOpen, Tip }) {
+// Places the caret (collapsed) at the start or end of a node, or selects all of it
+function place(node, where = 'end') {
+  const r = document.createRange();
+  r.selectNodeContents(node);
+  if (where !== 'all') r.collapse(where === 'start');
+  const sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(r);
+  return r;
+}
+// The caret as a number of characters from the start of the note, and back: the undo history keeps it with each state
+const caretOffset = (root) => {
+  const sel = window.getSelection();
+  if (!sel.rangeCount || !root.contains(sel.anchorNode)) return null;
+  const r = document.createRange();
+  r.selectNodeContents(root);
+  r.setEnd(sel.getRangeAt(0).endContainer, sel.getRangeAt(0).endOffset);
+  return r.toString().length;
+};
+const placeAtOffset = (root, offset) => {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let left = offset ?? Infinity;
+  let last = null;
+  while (walker.nextNode()) {
+    last = walker.currentNode;
+    if (left <= last.textContent.length) {
+      const r = document.createRange(); r.setStart(last, left); r.collapse(true);
+      const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      return r;
+    }
+    left -= last.textContent.length;
+  }
+  return place(last ? last.parentNode : root, 'end');
+};
+const blockOf = (root, node) => {
+  let n = node && node.nodeType === 3 ? node.parentNode : node;
+  while (n && n.parentNode !== root && n !== root) n = n.parentNode;
+  return n && n !== root ? n : null;
+};
+
+const ROW_ACTIONS = [
+  { id: 'row-above', label: 'Add row above', icon: 'arrow-up' },
+  { id: 'row-below', label: 'Add row below', icon: 'arrow-down' },
+  { id: 'row-delete', label: 'Delete row', icon: 'trash', danger: true },
+];
+const COL_ACTIONS = [
+  { id: 'col-before', label: 'Add column before', icon: 'arrow-left' },
+  { id: 'col-after', label: 'Add column after', icon: 'arrow-right' },
+  { id: 'col-delete', label: 'Delete column', icon: 'trash', danger: true },
+];
+
+/* The handles of the active cell (10.2): ⋮ left of its row, ••• above its column. A handle selects its row or column
+   (a 2 px outline) and opens its menu 4 px below (10.3, 10.4). */
+function TableHandles({ wrapRef, cell, onAction, initialMenu }) {
+  const [box, setBox] = useState(null);
+  const [menu, setMenu] = useState(initialMenu || null);
+  useLayoutEffect(() => {
+    if (!cell || !wrapRef.current) { setBox(null); return undefined; }
+    const measure = () => {
+      const w = wrapRef.current.getBoundingClientRect();
+      const table = cell.closest('table');
+      const scroller = cell.closest('.vn-table-wrap');
+      const t = table.getBoundingClientRect();
+      const s = scroller.getBoundingClientRect();
+      const row = cell.parentElement.getBoundingClientRect();
+      const c = cell.getBoundingClientRect();
+      const colCells = Array.from(table.rows).map((r) => r.cells[cell.cellIndex]).filter(Boolean);
+      const colBottom = colCells[colCells.length - 1].getBoundingClientRect().bottom;
+      setBox({
+        row: { left: s.left - w.left - 18, top: row.top - w.top + (row.height - 24) / 2 },
+        col: { left: c.left - w.left + (c.width - 24) / 2, top: t.top - w.top - 18 },
+        rowRect: { left: Math.max(t.left, s.left) - w.left, top: row.top - w.top, width: Math.min(t.right, s.right) - Math.max(t.left, s.left), height: row.height },
+        colRect: { left: c.left - w.left, top: t.top - w.top, width: c.width, height: colBottom - t.top },
+        colVisible: c.right > s.left && c.left < s.right,
+      });
+    };
+    measure();
+    const scroller = cell.closest('.vn-table-wrap');
+    scroller?.addEventListener('scroll', measure);
+    window.addEventListener('resize', measure);
+    return () => { scroller?.removeEventListener('scroll', measure); window.removeEventListener('resize', measure); };
+  }, [cell, wrapRef]);
+  if (!box) return null;
+  const handle = (kind, items, pos, icon, label) => (
+    <MenuTrigger isOpen={menu === kind} onOpenChange={(o) => setMenu(o ? kind : null)}>
+      <Button
+        aria-label={label}
+        className={(s) => cx('vn-table-handle', `vn-table-handle--${kind}`, menu === kind && 'is-active', focusRing(s))}
+        style={{ left: pos.left, top: pos.top }}
+      >
+        <Icon name={icon} />
+      </Button>
+      <Popover placement="bottom start" offset={4} className="vn-menu-popover vn-menu-popover--icons vn-menu-popover--table motion-enter-pop motion-exit-pop">
+        <Menu aria-label={label} autoFocus="first" className="vn-menu" onAction={(id) => onAction(id)}>
+          {items.map((a, i) => (
+            <React.Fragment key={a.id}>
+              {i === 2 && <Separator className="vn-menu-separator" />}
+              <MenuItem id={a.id} textValue={a.label} className={(s) => cx('vn-menu-item', 'vn-menu-item--icon', a.danger && 'is-danger', focusRing(s))}>
+                <Icon name={a.icon} />
+                <span className="vn-menu-item-label">{a.label}</span>
+              </MenuItem>
+            </React.Fragment>
+          ))}
+        </Menu>
+      </Popover>
+    </MenuTrigger>
+  );
+  return (
+    <>
+      {menu === 'row' && <span className="vn-table-selection" style={box.rowRect} aria-hidden="true" />}
+      {menu === 'col' && <span className="vn-table-selection" style={box.colRect} aria-hidden="true" />}
+      {handle('row', ROW_ACTIONS, box.row, 'more-vertical', 'Row actions')}
+      {box.colVisible && handle('col', COL_ACTIONS, box.col, 'more', 'Column actions')}
+    </>
+  );
+}
+
+/* The note editor (7 to 10): rich text, the first line is the title, the text toolbar at the bottom.
+   8: "[ ] " or "[x] " at the start of a line makes a checklist item; Enter adds the next, Enter on an empty one ends it.
+   9: Link opens Add link; a click on a link shows its bar; Cmd+click opens it.
+   10: Table inserts a 3 × 3 table; the active cell shows the row and column handles; Tab moves, Tab or Return in the last
+   cell adds a row.
+   select: 'first' | 'start' | 'end' | { text } (selects that text) | { cell: [row, col] } | { link: index } */
+export function Editor({ note, noteId, onChange, onTour, onOpenNote, notesIndex, select, styleMenuOpen, initial = {}, isMobile, Tip }) {
   const ref = useRef(null);
+  const wrapRef = useRef(null);
   const range = useRef(null);
   const pending = useRef(null);
   const [state, setState] = useState({ block: 'p' });
+  const [cell, setCell] = useState(null);
+  const [linkBar, setLinkBar] = useState(null); // the <a> whose bar is open
+  const [linkDialog, setLinkDialog] = useState(null); // { mode, initial, anchor }
+  // Undo and redo (Cmd+Z, Cmd+Shift+Z, Ctrl+Y): every change of the note, typing merged into one step per pause
+  const history = useRef({ stack: [], i: -1, at: 0 });
+
+  const record = (el) => {
+    const h = history.current;
+    const html = el.innerHTML;
+    if (h.stack[h.i]?.html === html) return;
+    const now = Date.now();
+    const entry = { html, caret: caretOffset(el), typing: !!h.typing };
+    const merge = h.typing && h.stack[h.i]?.typing && now - h.at < 800;
+    h.stack = h.stack.slice(0, h.i + 1);
+    if (merge) h.stack[h.i] = entry; else { h.stack.push(entry); h.i += 1; }
+    h.at = now;
+    h.typing = false;
+  };
+  const step = (dir) => {
+    const el = ref.current;
+    const h = history.current;
+    const j = h.i + dir;
+    if (j < 0 || j >= h.stack.length) return;
+    h.i = j;
+    h.typing = false;
+    el.innerHTML = h.stack[j].html;
+    el.focus({ preventScroll: true });
+    range.current = placeAtOffset(el, h.stack[j].caret);
+    setCell(null); setLinkBar(null);
+    const first = el.firstElementChild;
+    const title = (first?.querySelector?.('.vn-check-text')?.textContent ?? first?.textContent ?? '').trim();
+    onChange({ html: el.innerHTML, title: title || 'Untitled', md: undefined });
+    document.dispatchEvent(new Event('selectionchange'));
+  };
+
+  const save = () => {
+    const el = ref.current;
+    if (!el) return;
+    record(el);
+    const first = el.firstElementChild;
+    const title = (first?.querySelector?.('.vn-check-text')?.textContent ?? first?.textContent ?? el.textContent ?? '').trim();
+    onChange({ html: el.innerHTML, title: title || 'Untitled', md: undefined });
+  };
 
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     el.innerHTML = noteToHtml(note) || '<p><br></p>';
-    if (!select) return;
-    el.focus();
-    const r = document.createRange();
+    history.current = { stack: [{ html: el.innerHTML, caret: null }], i: 0, at: 0 };
+    if (select) el.focus({ preventScroll: true });
+    let r;
     const first = el.firstElementChild || el;
-    if (select === 'first') r.selectNodeContents(first);
-    else { r.selectNodeContents(select === 'start' ? first : el); r.collapse(select === 'start'); }
-    const sel = window.getSelection();
-    sel.removeAllRanges();
-    sel.addRange(r);
-    range.current = r.cloneRange();
+    if (!select) r = null;
+    else if (select === 'first') r = place(first, 'all');
+    else if (select === 'start') r = place(first, 'start');
+    else if (select === 'end') r = place(el, 'end');
+    else if (select.text || select.caret) {
+      const needle = select.text || select.caret;
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const i = walker.currentNode.textContent.indexOf(needle);
+        if (i >= 0) {
+          r = document.createRange();
+          r.setStart(walker.currentNode, select.caret ? i + needle.length : i);
+          r.setEnd(walker.currentNode, i + needle.length);
+          const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+          break;
+        }
+      }
+    } else if (select.cell) {
+      const td = el.querySelectorAll('table')[0]?.rows[select.cell[0]]?.cells[select.cell[1]];
+      if (td) { r = place(td, 'end'); setCell(td); }
+    } else if (select.checkEnd) {
+      const items = el.querySelectorAll('.vn-checklist li .vn-check-text');
+      if (items.length) r = place(items[items.length - 1], 'end');
+    }
+    if (r) range.current = r.cloneRange();
+    if (select?.link != null) {
+      const a = el.querySelectorAll('a.vn-link')[select.link];
+      if (a) setLinkBar(a);
+    }
+    if (initial.linkDialog) setLinkDialog({ mode: initial.linkDialog, initial: initial.linkValue || '', anchor: initial.linkDialog === 'edit' ? el.querySelector('a.vn-link') : null });
+    // 8.1: the pointer over a checkbox; gone as soon as the real pointer moves
+    if (initial.hoverCheck != null) {
+      const box = el.querySelectorAll('.vn-checkbox')[initial.hoverCheck];
+      if (box) {
+        box.classList.add('is-hovered');
+        el.addEventListener('pointermove', () => box.classList.remove('is-hovered'), { once: true });
+      }
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [noteId]);
 
-  // The toolbar follows the selection: the style of the line, and which formats are on
+  // Cmd+Z / Cmd+Shift+Z / Ctrl+Y anywhere in the note (its text, the toolbar, a table handle), not in other fields
+  const stepRef = useRef(null);
+  stepRef.current = step;
+  useEffect(() => {
+    const onKey = (e) => {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+      const k = e.key.toLowerCase();
+      if (k !== 'z' && k !== 'y') return;
+      const t = e.target;
+      const inNote = wrapRef.current?.contains(t) || t.closest?.('.vn-editor-toolbar') || t === document.body;
+      if (!inNote) return;
+      e.preventDefault();
+      stepRef.current(k === 'y' || e.shiftKey ? 1 : -1);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
+
+  // The toolbar follows the selection: the style of the line, which formats are on, and the active table cell
   useEffect(() => {
     const read = () => {
       const sel = window.getSelection();
       if (!sel.rangeCount || !ref.current?.contains(sel.anchorNode)) return;
       range.current = sel.getRangeAt(0).cloneRange();
-      let n = sel.anchorNode.nodeType === 3 ? sel.anchorNode.parentNode : sel.anchorNode;
-      while (n && n.parentNode !== ref.current && n !== ref.current) n = n.parentNode;
-      const tag = n && n !== ref.current ? n.nodeName.toLowerCase() : 'p';
+      const b = blockOf(ref.current, sel.anchorNode);
+      const tag = b ? b.nodeName.toLowerCase() : 'p';
+      const node = sel.anchorNode.nodeType === 3 ? sel.anchorNode.parentNode : sel.anchorNode;
+      setCell(node?.closest?.('td') || null);
       const q = (c) => { try { return document.queryCommandState(c); } catch { return false; } };
       setState({
         block: /^h[1-6]$/.test(tag) ? tag : 'p',
@@ -190,44 +321,283 @@ export function Editor({ note, noteId, onChange, onTour, select, styleMenuOpen, 
     return () => document.removeEventListener('selectionchange', read);
   }, []);
 
-  const save = () => {
+  const restore = () => {
     const el = ref.current;
-    const title = (el.firstElementChild?.textContent || el.textContent || '').trim();
-    onChange({ html: el.innerHTML, title: title || 'Untitled', md: undefined });
+    el.focus({ preventScroll: true });
+    if (range.current) { const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range.current); }
   };
   // The toolbar takes the focus on press: put the selection back, then run the command
   const run = (command, value) => {
-    const el = ref.current;
-    el.focus();
-    if (range.current) { const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range.current); }
+    restore();
     document.execCommand(command, false, value);
     save();
     document.dispatchEvent(new Event('selectionchange'));
   };
+
+  // ---------- 8. Checklists and the Markdown shortcuts of a line ----------
+  const autoformat = () => {
+    const el = ref.current;
+    const sel = window.getSelection();
+    if (!sel.rangeCount) return false;
+    const b = blockOf(el, sel.anchorNode);
+    if (!b || b.nodeName !== 'P' || b.closest('td')) return false;
+    const text = b.textContent.replace(/ /g, ' ');
+    const m = /^\[( |x|X)?\] (.*)$/.exec(text) || /^(#{1,6}) (.*)$/.exec(text) || /^([-*]) (.*)$/.exec(text) || /^(1\.) (.*)$/.exec(text);
+    if (!m) return false;
+    const rest = esc(m[2] || '') || '<br>';
+    let made;
+    if (text.startsWith('[')) {
+      const checked = (m[1] || ' ').toLowerCase() === 'x';
+      const prev = b.previousElementSibling;
+      const tmp = document.createElement('ul');
+      tmp.innerHTML = checkItem(checked, rest);
+      const li = tmp.firstElementChild;
+      if (prev?.classList?.contains('vn-checklist')) { prev.appendChild(li); b.remove(); } else { tmp.className = 'vn-checklist'; b.replaceWith(tmp); }
+      made = li.querySelector('.vn-check-text');
+    } else if (m[1].startsWith('#')) {
+      const h = document.createElement(`h${m[1].length}`);
+      h.innerHTML = rest; b.replaceWith(h); made = h;
+    } else {
+      const list = document.createElement(m[1] === '1.' ? 'ol' : 'ul');
+      list.innerHTML = `<li>${rest}</li>`; b.replaceWith(list); made = list.firstElementChild;
+    }
+    range.current = place(made, 'end');
+    return true;
+  };
+
+  const checklistKey = (e) => {
+    const sel = window.getSelection();
+    const li = sel.anchorNode && (sel.anchorNode.nodeType === 3 ? sel.anchorNode.parentNode : sel.anchorNode).closest?.('.vn-checklist > li');
+    if (!li) return false;
+    const text = li.querySelector('.vn-check-text');
+    const empty = !text.textContent.replace(/ /g, '').trim();
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      const list = li.parentElement;
+      if (empty) {
+        // Enter on an empty item ends the list: the line becomes normal text (8.2)
+        const p = document.createElement('p'); p.innerHTML = '<br>';
+        const after = Array.from(list.children).slice(Array.from(list.children).indexOf(li) + 1);
+        li.remove();
+        list.after(p);
+        if (after.length) { const rest = document.createElement('ul'); rest.className = 'vn-checklist'; after.forEach((x) => rest.appendChild(x)); p.after(rest); }
+        if (!list.children.length) list.remove();
+        range.current = place(p, 'start');
+      } else {
+        // Enter adds the next item, unchecked, with what was after the caret
+        const r = sel.getRangeAt(0);
+        const tail = document.createRange();
+        tail.setStart(r.endContainer, r.endOffset);
+        tail.setEnd(text, text.childNodes.length);
+        const moved = tail.extractContents();
+        const tmp = document.createElement('ul');
+        tmp.innerHTML = checkItem(false);
+        const next = tmp.firstElementChild;
+        const nextText = next.querySelector('.vn-check-text');
+        if (moved.textContent) { nextText.innerHTML = ''; nextText.appendChild(moved); }
+        if (!text.textContent) text.innerHTML = '<br>';
+        li.after(next);
+        range.current = place(nextText, 'start');
+      }
+      save();
+      return true;
+    }
+    if (e.key === 'Backspace' && sel.isCollapsed && sel.getRangeAt(0).startOffset === 0 && empty) {
+      e.preventDefault();
+      const p = document.createElement('p'); p.innerHTML = '<br>';
+      const list = li.parentElement;
+      if (li === list.firstElementChild) list.before(p); else list.after(p);
+      li.remove();
+      if (!list.children.length) list.remove();
+      range.current = place(p, 'start');
+      save();
+      return true;
+    }
+    return false;
+  };
+
+  // ---------- 10. Tables ----------
+  const insertTable = () => {
+    restore();
+    const el = ref.current;
+    const sel = window.getSelection();
+    const b = blockOf(el, sel.anchorNode) || el.lastElementChild;
+    const tmp = document.createElement('div');
+    tmp.innerHTML = tableHtml([['', '', ''], ['', '', ''], ['', '', '']]) + '<p><br></p>';
+    const nodes = Array.from(tmp.children);
+    if (b) b.after(...nodes); else el.append(...nodes);
+    const td = nodes[0].querySelector('td');
+    range.current = place(td, 'start');
+    setCell(td);
+    save();
+  };
+  const newRow = (cols) => { const tr = document.createElement('tr'); for (let i = 0; i < cols; i += 1) { const td = document.createElement('td'); td.innerHTML = '<br>'; tr.appendChild(td); } return tr; };
+  const tableAction = (id) => {
+    if (!cell) return;
+    const tr = cell.parentElement;
+    const table = cell.closest('table');
+    const wrap = cell.closest('.vn-table-wrap');
+    const col = cell.cellIndex;
+    let target = cell;
+    if (id === 'row-above' || id === 'row-below') {
+      const row = newRow(tr.cells.length);
+      if (id === 'row-above') tr.before(row); else tr.after(row);
+      target = row.cells[col];
+    }
+    if (id === 'row-delete') {
+      const next = tr.nextElementSibling || tr.previousElementSibling;
+      tr.remove();
+      if (!table.rows.length) { const p = wrap.nextElementSibling; wrap.remove(); target = p; } else target = next.cells[Math.min(col, next.cells.length - 1)];
+    }
+    if (id === 'col-before' || id === 'col-after') {
+      Array.from(table.rows).forEach((r) => { const td = document.createElement('td'); td.innerHTML = '<br>'; const ref0 = r.cells[col]; if (id === 'col-before') ref0.before(td); else ref0.after(td); });
+      target = tr.cells[id === 'col-before' ? col : col + 1];
+    }
+    if (id === 'col-delete') {
+      Array.from(table.rows).forEach((r) => r.cells[col]?.remove());
+      if (!table.rows[0].cells.length) { const p = wrap.nextElementSibling; wrap.remove(); target = p; } else target = tr.cells[Math.min(col, tr.cells.length - 1)];
+    }
+    ref.current.focus({ preventScroll: true });
+    if (target) range.current = place(target, 'end');
+    setCell(target?.nodeName === 'TD' ? target : null);
+    save();
+  };
+  const tableKey = (e) => {
+    // Esc leaves the table: the caret goes to the line after it, so Tab never traps the keyboard in a table
+    if (e.key === 'Escape') {
+      const s0 = window.getSelection();
+      const n0 = s0.anchorNode && (s0.anchorNode.nodeType === 3 ? s0.anchorNode.parentNode : s0.anchorNode);
+      const wrap = n0?.closest?.('.vn-table-wrap');
+      if (!wrap) return false;
+      e.preventDefault();
+      let next = wrap.nextElementSibling;
+      if (!next) { next = document.createElement('p'); next.innerHTML = '<br>'; wrap.after(next); }
+      range.current = place(next, 'start');
+      setCell(null);
+      return true;
+    }
+    // The cell under the caret now (the cell state can be a key press behind)
+    const sel = window.getSelection();
+    const node = sel.anchorNode && (sel.anchorNode.nodeType === 3 ? sel.anchorNode.parentNode : sel.anchorNode);
+    const td = node?.closest?.('td');
+    if (!td || !(e.key === 'Tab' || (e.key === 'Enter' && !e.shiftKey))) return false;
+    const table = td.closest('table');
+    const cells = Array.from(table.querySelectorAll('td'));
+    const i = cells.indexOf(td);
+    const last = i === cells.length - 1;
+    if (e.key === 'Enter' && !last) return false;
+    e.preventDefault();
+    if (e.shiftKey && e.key === 'Tab') { if (i > 0) { range.current = place(cells[i - 1], 'end'); } return true; }
+    if (last) {
+      // Tab or Return in the last cell adds a row
+      const row = newRow(td.parentElement.cells.length);
+      td.parentElement.after(row);
+      range.current = place(row.cells[0], 'start');
+      save();
+    } else range.current = place(cells[i + 1], 'end');
+    return true;
+  };
+
+  // ---------- 9. Links ----------
+  const openLinkDialog = () => { setLinkBar(null); setLinkDialog({ mode: 'add', initial: '' }); };
+  // The dialog holds the focus until it has closed: run fn once it is gone (the style menu does the same, 7.4)
+  const afterDialog = (fn, tries = 0) => {
+    if (document.querySelector('.vn-dialog--link') && tries < 30) { setTimeout(() => afterDialog(fn, tries + 1), 20); return; }
+    fn();
+  };
+  const applyLink = (payload) => {
+    const dialog = linkDialog;
+    setLinkDialog(null);
+    afterDialog(() => insertLink(payload, dialog));
+  };
+  const insertLink = ({ href, note: target }, dialog) => {
+    restore();
+    if (dialog?.mode === 'edit' && dialog.anchor) {
+      const a = dialog.anchor;
+      const h = target ? `#note:${target.id}` : href;
+      a.setAttribute('href', h);
+      if (h.startsWith('#note:')) { a.dataset.note = 'true'; a.removeAttribute('target'); } else { delete a.dataset.note; a.setAttribute('target', '_blank'); }
+      save();
+      return;
+    }
+    const sel = window.getSelection();
+    const r = range.current;
+    const text = r && !r.collapsed ? r.toString() : (target ? target.title : href.replace(/^https?:\/\//, ''));
+    const h = target ? `#note:${target.id}` : href;
+    if (r && !r.collapsed) { sel.removeAllRanges(); sel.addRange(r); }
+    document.execCommand('insertHTML', false, `${linkHtml(h, text)}`);
+    // The cursor sits right after the link (9.3)
+    save();
+  };
+  const removeLink = (a) => {
+    const text = document.createTextNode(a.textContent);
+    a.replaceWith(text);
+    setLinkBar(null);
+    setLinkDialog(null);
+    ref.current.focus({ preventScroll: true });
+    const r = document.createRange(); r.setStartAfter(text); r.collapse(true);
+    const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    range.current = r;
+    save();
+  };
+  const linkLabel = (a) => {
+    if (!a) return '';
+    const href = a.getAttribute('href') || '';
+    if (href.startsWith('#note:')) return notesIndex.find((n) => n.id === href.slice(6))?.title || a.textContent;
+    return href.replace(/^https?:\/\//, '');
+  };
+
   const style = TEXT_STYLES.find((t) => t.tag === state.block) || TEXT_STYLES[6];
 
   return (
     <>
-      <div
-        ref={ref}
-        className="vn-editor"
-        contentEditable
-        suppressContentEditableWarning
-        role="textbox"
-        aria-multiline="true"
-        aria-label="Note"
-        spellCheck
-        onInput={save}
-        onKeyDown={(e) => {
-          if (!(e.metaKey || e.ctrlKey)) return;
-          const k = e.key.toLowerCase();
-          if (k === 'b' || k === 'i' || k === 'u') { e.preventDefault(); run({ b: 'bold', i: 'italic', u: 'underline' }[k]); }
-        }}
-        onClick={(e) => {
-          const link = e.target.closest('[data-action="tour"]');
-          if (link) { e.preventDefault(); onTour(); }
-        }}
-      />
+      <div ref={wrapRef} className="vn-editor-wrap">
+        <div
+          ref={ref}
+          className="vn-editor"
+          contentEditable
+          suppressContentEditableWarning
+          role="textbox"
+          aria-multiline="true"
+          aria-label="Note"
+          spellCheck
+          onBeforeInput={() => { history.current.typing = true; }}
+          onInput={() => { autoformat(); save(); }}
+          onKeyDown={(e) => {
+            if (checklistKey(e) || tableKey(e)) return;
+            if (!(e.metaKey || e.ctrlKey)) return;
+            const k = e.key.toLowerCase();
+            if (k === 'b' || k === 'i' || k === 'u') { e.preventDefault(); run({ b: 'bold', i: 'italic', u: 'underline' }[k]); }
+            if (k === 'k') { e.preventDefault(); openLinkDialog(); }
+          }}
+          onClick={(e) => {
+            const box = e.target.closest('.vn-checkbox');
+            if (box) {
+              // Clicking the checkbox toggles it; clicking the text places the caret (8.0)
+              e.preventDefault();
+              const li = box.closest('li');
+              const on = li.dataset.checked !== 'true';
+              li.dataset.checked = String(on);
+              box.setAttribute('aria-checked', String(on));
+              save();
+              return;
+            }
+            const tour = e.target.closest('[data-action="tour"]');
+            if (tour) { e.preventDefault(); onTour(); return; }
+            const a = e.target.closest('a.vn-link');
+            if (a) {
+              e.preventDefault();
+              const href = a.getAttribute('href');
+              if (e.metaKey || e.ctrlKey) {
+                if (href.startsWith('#note:')) onOpenNote(href.slice(6)); else window.open(href, '_blank', 'noopener');
+                return;
+              }
+              setLinkBar(a);
+            }
+          }}
+        />
+        <TableHandles wrapRef={wrapRef} cell={cell} onAction={tableAction} initialMenu={initial.tableMenu} key={cell ? 'cell' : 'none'} />
+      </div>
       <div className="vn-editor-toolbar" role="toolbar" aria-label="Text formatting">
         <MenuTrigger defaultOpen={styleMenuOpen}>
           <Button className={(s) => cx('vn-style-button', 'motion-feedback-hover', focusRing(s))} aria-label={`Text style: ${style.label}`}>
@@ -263,8 +633,29 @@ export function Editor({ note, noteId, onChange, onTour, select, styleMenuOpen, 
         {FORMATS.map(([icon, label, command]) => (
           <ToolbarButton key={icon} icon={icon} label={label} active={!!state[command]} onPress={() => run(command)} Tip={Tip} />
         ))}
-        {LATER.map(([icon, label]) => <ToolbarButton key={icon} icon={icon} label={label} Tip={Tip} />)}
+        <ToolbarButton icon="table" label="Table" onPress={insertTable} Tip={Tip} forceHover={initial.hoverTable} />
+        <ToolbarButton icon="image" label="Image" Tip={Tip} />
+        <ToolbarButton icon="link" label="Link" onPress={openLinkDialog} Tip={Tip} forceHover={initial.hoverLink} />
       </div>
+      <LinkDialog
+        isOpen={!!linkDialog}
+        mode={linkDialog?.mode}
+        initial={linkDialog?.initial || ''}
+        notesIndex={notesIndex}
+        isMobile={isMobile}
+        onSubmit={applyLink}
+        onRemove={() => { const a = linkDialog?.anchor; setLinkDialog(null); if (a) afterDialog(() => removeLink(a)); }}
+        onClose={() => { setLinkDialog(null); afterDialog(restore); }}
+      />
+      <LinkBar
+        anchor={linkBar}
+        label={linkLabel(linkBar)}
+        Tip={Tip}
+        onClose={() => setLinkBar(null)}
+        onCopy={() => { try { navigator.clipboard?.writeText(linkBar.href); } catch { /* not allowed in a frame */ } }}
+        onEdit={() => { const a = linkBar; setLinkBar(null); setLinkDialog({ mode: 'edit', initial: a.getAttribute('href').startsWith('#note:') ? linkLabel(a) : a.getAttribute('href'), anchor: a }); }}
+        onRemove={() => removeLink(linkBar)}
+      />
     </>
   );
 }
