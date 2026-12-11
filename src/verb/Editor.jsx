@@ -4,7 +4,7 @@ import { Icon } from './icons.jsx';
 import { LinkBar, LinkDialog } from './LinkTools.jsx';
 import { MentionList, PersonCard } from './Mentions.jsx';
 import { me, people } from './data.js';
-import { checkItem, esc, fileCardHtml, htmlToMarkdown, linkHtml, markdownTitle, markdownToHtml, mentionHtml, noteToHtml, noteToMarkdown, tableHtml } from './rich.js';
+import { checkItem, esc, htmlToMarkdown, linkHtml, markdownTitle, markdownToHtml, mentionHtml, noteToHtml, noteToMarkdown, tableHtml } from './rich.js';
 
 export { markdownTitle, markdownToHtml, noteToHtml, noteToMarkdown, htmlToMarkdown };
 
@@ -209,7 +209,6 @@ export function Editor({ note, noteId, onChange, onTour, onOpenNote, notesIndex,
   const [mention, setMention] = useState(null); // 13.1: { box, query, items, active }
   const [card, setCard] = useState(null); // 13.4: { box, person, by, at }
   const cardTimer = useRef(null);
-  const fileRef = useRef(null);
   const mentionRef = useRef(null);
   const dismissed = useRef(null); // the @ that Esc closed: its list stays closed until a new @
   mentionRef.current = mention;
@@ -337,7 +336,6 @@ export function Editor({ note, noteId, onChange, onTour, onOpenNote, notesIndex,
       const node = sel.anchorNode.nodeType === 3 ? sel.anchorNode.parentNode : sel.anchorNode;
       setCell(node?.closest?.('td') || null);
       detectMention();
-      setHasSelection(!sel.isCollapsed);
       const q = (c) => { try { return document.queryCommandState(c); } catch { return false; } };
       setState({
         block: /^h[1-6]$/.test(tag) ? tag : 'p',
@@ -350,7 +348,6 @@ export function Editor({ note, noteId, onChange, onTour, onOpenNote, notesIndex,
     return () => document.removeEventListener('selectionchange', read);
   }, []);
 
-  const [hasSelection, setHasSelection] = useState(false);
 
   // ---------- 13. Mentions ----------
   // "@" plus what follows it before the caret opens the people list, filtered by it (13.1)
@@ -458,39 +455,6 @@ export function Editor({ note, noteId, onChange, onTour, onOpenNote, notesIndex,
   }, [card]);
 
   // ---------- 12. Attachments ----------
-  // The paperclip (12.0): with text selected it adds a link (9.1), otherwise it opens the file picker
-  const attachOrLink = () => {
-    const r = range.current;
-    if (r && !r.collapsed && ref.current.contains(r.commonAncestorContainer)) { openLinkDialog(); return; }
-    fileRef.current?.click();
-  };
-  const finishUpload = (el) => {
-    const tmp = document.createElement('div');
-    tmp.innerHTML = fileCardHtml({ name: el.dataset.name, ext: el.dataset.ext, size: Number(el.dataset.size), url: el.dataset.url });
-    el.replaceWith(tmp.firstChild);
-    save();
-  };
-  // The card goes where the cursor was, uploads (12.1), then shows the file (12.2); the cursor moves under it
-  const attachFile = (file) => {
-    if (!file) return;
-    restore();
-    const el = ref.current;
-    const sel = window.getSelection();
-    const b = blockOf(el, sel.anchorNode);
-    const dot = file.name.lastIndexOf('.');
-    const name = dot > 0 ? file.name.slice(0, dot) : file.name;
-    const ext = dot > 0 ? file.name.slice(dot + 1) : '';
-    const tmp = document.createElement('div');
-    tmp.innerHTML = fileCardHtml({ name, ext, size: file.size, uploading: true, url: URL.createObjectURL(file) });
-    const cardEl = tmp.firstChild;
-    const empty = b && !b.textContent.replace(/\u200b/g, '').trim() && b.nodeName === 'P';
-    if (empty) b.before(cardEl); else if (b) b.after(cardEl); else el.append(cardEl);
-    let next = cardEl.nextElementSibling;
-    if (!next) { next = document.createElement('p'); next.innerHTML = '<br>'; cardEl.after(next); }
-    range.current = place(next, 'start');
-    save();
-    setTimeout(() => { if (cardEl.isConnected) finishUpload(cardEl); }, 1400);
-  };
   const removeFile = (cardEl) => {
     const next = cardEl.nextElementSibling;
     cardEl.remove();
@@ -822,7 +786,6 @@ export function Editor({ note, noteId, onChange, onTour, onOpenNote, notesIndex,
             onLeave={() => hideCard()}
           />
         )}
-        <input ref={fileRef} type="file" hidden tabIndex={-1} aria-hidden="true" onChange={(e) => { attachFile(e.target.files?.[0]); e.target.value = ''; }} />
         <TableHandles wrapRef={wrapRef} cell={cell} onAction={tableAction} initialMenu={initial.tableMenu} key={cell ? 'cell' : 'none'} />
       </div>
       <div className="vn-editor-toolbar" role="toolbar" aria-label="Text formatting">
@@ -861,7 +824,8 @@ export function Editor({ note, noteId, onChange, onTour, onOpenNote, notesIndex,
           <ToolbarButton key={icon} icon={icon} label={label} active={!!state[command]} onPress={() => run(command)} Tip={Tip} />
         ))}
         <ToolbarButton icon="table" label="Table" onPress={insertTable} Tip={Tip} forceHover={initial.hoverTable} showTip={initial.hoverTable} />
-        <ToolbarButton icon="link" label={hasSelection ? 'Add link' : 'Attach file'} onPress={attachOrLink} Tip={Tip} forceHover={initial.hoverLink || initial.hoverAttach} showTip={initial.hoverLink} />
+        {/* The paperclip only adds a link: to the selected text, or with no selection the address itself becomes the text (9.1) */}
+        <ToolbarButton icon="link" label="Add link" onPress={openLinkDialog} Tip={Tip} forceHover={initial.hoverLink} showTip={initial.hoverLink} />
       </div>
       <LinkDialog
         isOpen={!!linkDialog}

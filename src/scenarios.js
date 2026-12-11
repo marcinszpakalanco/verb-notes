@@ -117,7 +117,6 @@ export const scenarios = [
   {
     group: '12. Attachments',
     items: [
-      { id: 'attach-button', name: 'Paperclip: attach a file' },
       { id: 'attach-uploading', name: 'File uploading' },
       { id: 'attach-done', name: 'File attached' },
     ],
