@@ -152,7 +152,9 @@
 /* Figma "menus" with icons (3.4, 5.1, 6.3, the note menu): 40 tall, 12 inside, icon 16, a gap of 12, text 16 */
 .vn-menu-popover--icons { min-width: 0; border-radius: var(--vn-radius-menu); }
 .vn-menu-item--icon { gap: var(--gap-12); min-height: var(--size-40); padding: var(--gap-0) var(--gap-12); font-size: var(--type-size-16); line-height: var(--type-line-height-20); letter-spacing: var(--vn-tracking-16); }
-.vn-menu-item--icon.is-danger[data-hovered], .vn-menu-item--icon.is-danger[data-focused] { background: var(--color-fill-tertiary-danger-hover); color: var(--vn-text-critical); }
+/* Figma keeps #cd3535 on the red hover, 4.1:1; the Serenity danger text reaches AA there */
+.vn-menu-item--icon.is-danger[data-hovered], .vn-menu-item--icon.is-danger[data-focused] { background: var(--color-fill-tertiary-danger-hover); }
+.vn-menu-item--icon.is-danger:is([data-hovered], [data-focused]), .vn-menu-item--icon.is-danger:is([data-hovered], [data-focused]) .vn-icon { color: var(--color-text-danger); }
 /* Figma "dropdown" of the text styles (7.4): no border, a soft all-round shadow, 40 tall rows of 14 */
 .vn-menu-popover--dropdown { border: none; box-shadow: var(--vn-shadow-dropdown); }
 .vn-menu-item--style { min-height: var(--size-40); padding: var(--gap-10) var(--gap-12); }
