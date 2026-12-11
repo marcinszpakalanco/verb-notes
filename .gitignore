@@ -3,3 +3,4 @@ dist
 qa/report
 .DS_Store
 .vercel
+.figma-ref

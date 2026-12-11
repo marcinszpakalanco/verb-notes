@@ -18,4 +18,34 @@ export const scenarios = [
       { id: 'login-no-access', name: 'No access for this account' },
     ],
   },
+  {
+    group: '2. Onboarding',
+    items: [
+      { id: 'onboarding', name: 'Welcome video' },
+      { id: 'onboarding-playing', name: 'Welcome video: playing' },
+    ],
+  },
+  {
+    group: '3. Dashboard: no note open',
+    items: [
+      { id: 'dashboard', name: 'Empty state' },
+      { id: 'dashboard-switcher', name: 'Workspace switcher' },
+      { id: 'dashboard-switcher-hover', name: 'Workspace switcher: hover' },
+      { id: 'dashboard-long-name', name: 'Workspace switcher: long name' },
+      { id: 'dashboard-add-folder', name: 'Folders: add folder' },
+      { id: 'dashboard-new-folder', name: 'New folder: name field' },
+      { id: 'dashboard-folder-menu', name: 'Folder menu' },
+    ],
+  },
+  {
+    group: '4. Collapsed sidebar',
+    items: [
+      { id: 'sidebar-collapsed', name: 'Sidebar: collapsed' },
+      { id: 'sidebar-collapsed-note-tooltip', name: 'Sidebar: hover on a recent note' },
+      { id: 'sidebar-collapsed-folder-tooltip', name: 'Sidebar: hover on a folder' },
+      { id: 'sidebar-collapsed-special-tooltip', name: 'Sidebar: hover on a special folder' },
+      { id: 'sidebar-folder-opened', name: 'Sidebar: folder opened' },
+      { id: 'sidebar-special-opened', name: 'Sidebar: special folder opened' },
+    ],
+  },
 ];

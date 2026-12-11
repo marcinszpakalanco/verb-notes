@@ -4,7 +4,8 @@ import './styles/tokens.css'; // generated from the Serenity token JSON; never e
 import './styles/motion.css'; // one class per Serenity motion pattern; never edited by hand
 import './styles/base.css';
 import './styles/components.css';
-import './styles/verb.css'; // Verb Notes values from the Figma file that Serenity 2.0 has no token for
+import './styles/verb.css'; // Verb Notes values from the Figma file that Serenity 2.0 has no token for: Log in
+import './styles/verb-app.css'; // the same for the app: onboarding, sidebar, top bar, note
 import './prototype/prototype.css'; // PrototypePanel and PrototypeFrame; never edited by hand
 import { Prototype } from './prototype/Prototype.jsx';
 import { prototype, scenarios } from './scenarios.js';
