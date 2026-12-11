@@ -20,7 +20,8 @@ const NOTES_LIMIT = 20; // a folder lists this many notes, then View more
 
 // Every note of a folder and its subfolders; All holds every note of the tree
 const notesIn = (f) => [...(f.notes || []), ...(f.children || []).flatMap(notesIn)];
-const allNotes = (folders) => folders.filter((f) => !f.virtual).flatMap(notesIn);
+// All: the notes that are in no folder yet (a new note with no folder in context), then every folder's notes
+const allNotes = (folders) => folders.flatMap((f) => (f.virtual ? f.notes || [] : notesIn(f)));
 // The empty state of a folder with no notes (Meeting notes)
 const EMPTY_FOLDER = { emptyTitle: 'This folder is empty', emptyHint: 'Notes you add to this folder will appear here.' };
 
@@ -792,12 +793,13 @@ export function Workspace({ initial = {} }) {
       const s0 = stateRef.current;
       const open = s0.noteId && notesRef.current[s0.noteId];
       // A folder's own "New note" creates the note right there (Private included). The "+" in the top bar uses the selected
-      // folder or the folder of the open note only when it is a regular folder; otherwise the note goes to Deal notes (7.0),
-      // so a note never lands in Private just because the Welcome note was open.
+      // folder or the folder of the open note only when it is a regular folder; otherwise it goes to All,
+      // so a note never lands in Private just because the Welcome note was open. With no regular folder in context the
+      // note goes to All, in no folder yet.
       const tree = treeRef.current;
       const regular = (id) => tree[id] && !tree[id].node.virtual && !tree[id].path[0].icon && !['trash', 'archive', 'shared', 'private'].includes(tree[id].path[0].id);
       const explicit = inFolder && tree[inFolder] && !['all', 'trash', 'archive', 'shared'].includes(inFolder) ? inFolder : null;
-      const folder = explicit || [s0.selectedFolder, open?.folder].find(regular) || 'deal-notes';
+      const folder = explicit || [s0.selectedFolder, open?.folder].find(regular) || 'all';
       setNotes((n) => ({ ...n, [id]: { title: 'Untitled', folder, html: '<p><br></p>', body: [] } }));
       set((s) => ({
         recent: [id, ...s.recent].slice(0, 5),
