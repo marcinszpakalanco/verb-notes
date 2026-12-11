@@ -97,7 +97,7 @@ function WorkspaceSwitcher({ workspace, onSwitch, defaultOpen, forceHover, compa
           {open && <Icon name="chevron-up" className="vn-workspace-chevron" />}
         </Button>
       </Tip>
-      <Popover placement="bottom start" offset={4} className="vn-menu-popover vn-menu-popover--workspaces motion-enter-pop motion-exit-pop">
+      <Popover placement="bottom start" offset={4} containerPadding={8} className="vn-menu-popover vn-menu-popover--workspaces motion-enter-pop motion-exit-pop">
         <Menu
           aria-label="Workspaces"
           autoFocus="first"
@@ -164,13 +164,18 @@ function MenuItems({ items, selected }) {
   ));
 }
 
-function RowMenu({ item, items, onAction, defaultOpen }) {
+// Where Figma puts the menu: under the row and flush with its right edge (3.4); Trash under its more button (5.1). The more
+// button is 24 tall in a 32 row and 8 from its right edge, so these offsets land the menu 4 px below the row.
+const ROW_MENU_PLACEMENT = { row: { placement: 'bottom end', offset: 8, crossOffset: 8 }, button: { placement: 'bottom start', offset: 8, crossOffset: -4 } };
+
+function RowMenu({ item, items, onAction, defaultOpen, align = 'row' }) {
+  const place = ROW_MENU_PLACEMENT[align];
   return (
     <MenuTrigger defaultOpen={defaultOpen}>
       <Button aria-label={`More for ${item.name}`} className={(s) => cx('vn-row-more', 'motion-feedback-hover', focusRing(s))}>
         <Icon name="more-vertical" />
       </Button>
-      <Popover placement="bottom end" offset={4} className="vn-menu-popover vn-menu-popover--icons motion-enter-pop motion-exit-pop">
+      <Popover {...place} containerPadding={0} className="vn-menu-popover vn-menu-popover--icons motion-enter-pop motion-exit-pop">
         <Menu aria-label={`${item.name} actions`} autoFocus="first" className="vn-menu" onAction={(key) => onAction(key, item)}>
           <MenuItems items={items} />
         </Menu>
@@ -289,8 +294,8 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
     return () => { el.removeEventListener('scroll', check); ro.disconnect(); };
   });
 
-  const menuFor = (item, items, onAction, defaultOpen) => (isDesktop
-    ? <RowMenu item={item} items={items} onAction={onAction} defaultOpen={defaultOpen} />
+  const menuFor = (item, items, onAction, defaultOpen, align) => (isDesktop
+    ? <RowMenu item={item} items={items} onAction={onAction} defaultOpen={defaultOpen} align={align} />
     : <Button aria-label={`More for ${item.name}`} className={(s) => cx('vn-row-more', focusRing(s))} onPress={() => set({ sheet: { label: `${item.name} actions`, items, onAction: (key) => onAction(key, item) } })}><Icon name="more-vertical" /></Button>);
 
   const noteRow = (id, depth) => {
@@ -323,7 +328,7 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
       const hasContent = f.virtual || (f.children?.length || 0) + (f.notes?.length || 0) > 0;
       const count = special ? null : (f.virtual ? allNotes(state.folders) : notesIn(f)).length || null;
       let menu = null;
-      if (special && f.menu) menu = menuFor(f, TRASH_ACTIONS, actions.trashAction, state.trashMenu);
+      if (special && f.menu) menu = menuFor(f, TRASH_ACTIONS, actions.trashAction, state.trashMenu, 'button');
       else if (!special && f.id !== 'all') menu = menuFor(f, FOLDER_ACTIONS, actions.folderAction, state.folderMenu === f.id);
       rows.push(
         <NavRow
