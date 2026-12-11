@@ -791,8 +791,13 @@ export function Workspace({ initial = {} }) {
       const id = newId('note');
       const s0 = stateRef.current;
       const open = s0.noteId && notesRef.current[s0.noteId];
-      const candidate = inFolder || s0.selectedFolder || open?.folder || 'deal-notes';
-      const folder = treeRef.current[candidate] && !['all', 'trash', 'archive', 'shared'].includes(candidate) ? candidate : 'deal-notes';
+      // A folder's own "New note" creates the note right there (Private included). The "+" in the top bar uses the selected
+      // folder or the folder of the open note only when it is a regular folder; otherwise the note goes to Deal notes (7.0),
+      // so a note never lands in Private just because the Welcome note was open.
+      const tree = treeRef.current;
+      const regular = (id) => tree[id] && !tree[id].node.virtual && !tree[id].path[0].icon && !['trash', 'archive', 'shared', 'private'].includes(tree[id].path[0].id);
+      const explicit = inFolder && tree[inFolder] && !['all', 'trash', 'archive', 'shared'].includes(inFolder) ? inFolder : null;
+      const folder = explicit || [s0.selectedFolder, open?.folder].find(regular) || 'deal-notes';
       setNotes((n) => ({ ...n, [id]: { title: 'Untitled', folder, html: '<p><br></p>', body: [] } }));
       set((s) => ({
         recent: [id, ...s.recent].slice(0, 5),
@@ -803,6 +808,7 @@ export function Workspace({ initial = {} }) {
         select: 'start',
         view: 'rich',
         folders: mapTree(s.folders, folder, (f) => ({ ...f, notes: [id, ...(f.notes || [])] })),
+        special: mapTree(s.special, folder, (f) => ({ ...f, notes: [id, ...(f.notes || [])] })),
       }));
     },
     updateNote(id, patch) { setNotes((n) => ({ ...n, [id]: { ...n[id], ...patch } })); },
