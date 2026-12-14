@@ -123,6 +123,16 @@ export const scenarios = [
     ],
   },
   {
+    group: '14. Search',
+    items: [
+      { id: 'search-recent', name: 'Recent pages: hide from list' },
+      { id: 'search-results', name: 'Results: titles and content' },
+      { id: 'search-archived', name: 'Archived pages included' },
+      { id: 'search-no-results', name: 'No results' },
+      { id: 'search-no-recent', name: 'No recent pages' },
+    ],
+  },
+  {
     // Not in Figma: content and states that test the layout and the behaviour
     group: 'Edge cases',
     items: [

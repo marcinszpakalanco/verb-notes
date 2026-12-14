@@ -132,6 +132,9 @@ export const notes = {
   'update-draft': { title: 'Investor update draft', folder: 'series-a-folder', body: FILLER },
   'fund-review': { title: '2025 fund review', folder: 'archive', body: FILLER },
   'board-feedback': { title: 'Board deck feedback', folder: 'shared', body: FILLER },
+  // Archived pages that only search shows (14.2): they match NovaTech by title and by content
+  'archived-novatech-intro': { title: 'NovaTech intro call 2024', folder: 'archive', body: ['First call with the NovaTech founders. Too early for a Series A, worth a check-in next year.'] },
+  'archived-deal-flow': { title: 'Deal flow review Q4 2024', folder: 'archive', body: ['We passed on NovaTech at seed: too early for us.', 'Revisit after their first enterprise customers. Valuation expectations were above our range.'] },
 };
 
 // The note of sections 8 to 10 (Figma 9.0): a due diligence write-up. Its section names are plain Body lines, as in Figma.

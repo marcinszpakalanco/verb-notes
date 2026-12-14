@@ -7,6 +7,7 @@ import { Icon } from './icons.jsx';
 import { LogoJewel } from './Logo.jsx';
 import { Onboarding } from './Onboarding.jsx';
 import { Editor } from './Editor.jsx';
+import { SearchDialog } from './Search.jsx';
 import {
   NOTE_DATE, SPECIAL_COPY, collaborators, edgeNotes, folders as FOLDERS, me, moreFolders, notes as NOTES, recentNotes, specialFolders, workspaces,
 } from './data.js';
@@ -517,18 +518,12 @@ function Breadcrumbs({ ws, className }) {
 }
 
 
-function SearchBox() {
-  const [focus, setFocus] = useState(null);
+// The search field of the top bar opens search (14): a dialog with the query field
+function SearchBox({ onOpen }) {
+  const [focus, setFocus] = useState(false);
   return (
-    <div className={cx('vn-search', focus === 'keyboard' && 'effect-focus-neutral')} role="search" data-focus-within={focus ? '' : undefined}>
-      <input
-        className="vn-search-input"
-        type="search"
-        placeholder="Search"
-        aria-label="Search notes"
-        onFocus={(e) => setFocus(e.target.matches(':focus-visible') ? 'keyboard' : 'pointer')}
-        onBlur={() => setFocus(null)}
-      />
+    <div className={cx('vn-search', focus && 'effect-focus-neutral')} role="search">
+      <Button className="vn-search-trigger" onPress={onOpen} onFocusChange={(f) => setFocus(f && document.activeElement?.matches(':focus-visible'))}>Search</Button>
       <IconButton icon="filter" label="Filters" size={32} />
     </div>
   );
@@ -546,12 +541,12 @@ function TopBar({ ws }) {
             <WorkspaceSwitcher workspace={ws.workspace} onSwitch={actions.switchWorkspace} defaultOpen={state.switcherOpen} forceHover={state.force === 'workspace'} compact />
           </>
         )}
-        {isDesktop && <SearchBox />}
+        {isDesktop && <SearchBox onOpen={() => set({ search: {} })} />}
         {isDesktop && <Breadcrumbs ws={ws} />}
         {!isMobile && note && <NoteMeta />}
       </div>
       <div className="vn-topbar-right">
-        {!isDesktop && !isMobile && <IconButton icon="search" label="Search" />}
+        {!isDesktop && !isMobile && <IconButton icon="search" label="Search" onPress={() => set({ search: {} })} />}
         {!isMobile && (
           <>
             <IconButton icon="plus" label="New note" onPress={() => actions.newNote()} />
@@ -888,6 +883,7 @@ export function Workspace({ initial = {} }) {
         </ModalOverlay>
       )}
       {!isDesktop && <Sheet sheet={state.sheet} onClose={() => set({ sheet: null })} />}
+      {state.search && <SearchDialog ws={ws} initial={state.search} onClose={() => set({ search: null })} Tip={Tip} />}
 
       <Onboarding
         state={state.onboarding}

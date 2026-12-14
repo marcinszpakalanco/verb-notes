@@ -97,6 +97,12 @@ const STATES = {
   'edge-empty-folder': { selectedFolder: 'meeting-notes', folderView: 'meeting-notes' },
   'edge-deep-nesting': { noteId: 'idea-deep-1', expanded: ['product-ideas', 'roadmap', 'roadmap-q1', 'roadmap-mobile', 'roadmap-research'] },
   'edge-long-title': { noteId: 'edge-long-title', recent: ['edge-long-title', 'series-a', 'q2', 'investor-update', 'pricing'], addTo: { folder: 'deal-notes', note: 'edge-long-title' } },
+  // 14. Search: recent pages (a row hovered), results, archived pages included, no results, no recent pages
+  'search-recent': { search: { hover: 'q2' } },
+  'search-results': { search: { query: 'NovaTech' } },
+  'search-archived': { search: { query: 'NovaTech', archived: true } },
+  'search-no-results': { search: { query: 'NovaTech board deck 2019' } },
+  'search-no-recent': { search: { noRecent: true } },
   'edge-all-styles': { noteId: 'edge-styles', addTo: { folder: 'templates', note: 'edge-styles' } },
   'edge-long-note': { noteId: 'edge-long-note', addTo: { folder: 'deal-fintech', note: 'edge-long-note' } },
   'edge-empty-workspace': { emptyWorkspace: true, recent: [] },
