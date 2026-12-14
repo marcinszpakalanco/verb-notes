@@ -14,9 +14,9 @@ const focusRing = ({ isFocusVisible }) => (isFocusVisible ? 'effect-focus-neutra
 // The text styles of the Body menu (7.4), each with its shortcut
 export const TEXT_STYLES = [
   { tag: 'h1', label: 'Title', key: 'H1' },
-  { tag: 'h2', label: 'Heading', key: 'H2' },
-  { tag: 'h3', label: 'Subheading', key: 'H3' },
-  { tag: 'h4', label: 'Small Heading', key: 'H4' },
+  { tag: 'h2', label: 'Section', key: 'H2' },
+  { tag: 'h3', label: 'Subsection', key: 'H3' },
+  { tag: 'h4', label: 'Minor section', key: 'H4' },
   { tag: 'h5', label: 'Small Subheading', key: 'H5' },
   { tag: 'h6', label: 'Label', key: 'H6' },
   { tag: 'p', label: 'Body', key: 'P' },
