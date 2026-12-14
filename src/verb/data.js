@@ -329,7 +329,7 @@ export const edgeNotes = {
     title: 'Every text style',
     folder: 'templates',
     md: [
-      '# Title: Every text style', '## Section', '### Subsection', '#### Minor section', '##### Small Subheading', '###### Label',
+      '# Title: Every text style', '## Section', '### Subsection', '#### Minor section',
       'Body text with **bold**, *italic*, ~~strikethrough~~ and <u>underline</u> in one line.',
       '- A bulleted list\n- With a second item\n- And a third, longer one that wraps on a narrow screen to show the indent',
       '1. A numbered list\n2. Second step\n3. Third step',

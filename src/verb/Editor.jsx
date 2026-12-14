@@ -11,14 +11,12 @@ export { markdownTitle, markdownToHtml, noteToHtml, noteToMarkdown, htmlToMarkdo
 const cx = (...a) => a.filter(Boolean).join(' ');
 const focusRing = ({ isFocusVisible }) => (isFocusVisible ? 'effect-focus-neutral' : '');
 
-// The text styles of the Body menu (7.4), each with its shortcut
+// The text styles of the Body menu (7.4), each with its shortcut; no level below H4 (Andrii, Dec 10)
 export const TEXT_STYLES = [
   { tag: 'h1', label: 'Title', key: 'H1' },
   { tag: 'h2', label: 'Section', key: 'H2' },
   { tag: 'h3', label: 'Subsection', key: 'H3' },
   { tag: 'h4', label: 'Minor section', key: 'H4' },
-  { tag: 'h5', label: 'Small Subheading', key: 'H5' },
-  { tag: 'h6', label: 'Label', key: 'H6' },
   { tag: 'p', label: 'Body', key: 'P' },
 ];
 
@@ -493,7 +491,7 @@ export function Editor({ note, noteId, onChange, onTour, onOpenNote, notesIndex,
     const b = blockOf(el, sel.anchorNode);
     if (!b || b.nodeName !== 'P' || b.closest('td')) return false;
     const text = b.textContent.replace(/ /g, ' ');
-    const m = /^\[( |x|X)?\] (.*)$/.exec(text) || /^(#{1,6}) (.*)$/.exec(text) || /^([-*]) (.*)$/.exec(text) || /^(1\.) (.*)$/.exec(text);
+    const m = /^\[( |x|X)?\] (.*)$/.exec(text) || /^(#{1,4}) (.*)$/.exec(text) || /^([-*]) (.*)$/.exec(text) || /^(1\.) (.*)$/.exec(text);
     if (!m) return false;
     const rest = esc(m[2] || '') || '<br>';
     let made;
@@ -698,7 +696,7 @@ export function Editor({ note, noteId, onChange, onTour, onOpenNote, notesIndex,
     return href.replace(/^https?:\/\//, '');
   };
 
-  const style = TEXT_STYLES.find((t) => t.tag === state.block) || TEXT_STYLES[6];
+  const style = TEXT_STYLES.find((t) => t.tag === state.block) || TEXT_STYLES.find((t) => t.tag === 'p');
 
   return (
     <>
