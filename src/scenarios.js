@@ -133,6 +133,24 @@ export const scenarios = [
     ],
   },
   {
+    group: '16. Sharing',
+    items: [
+      { id: 'share-owner', name: 'Share page: owner' },
+      { id: 'share-role-menu', name: 'Change a role' },
+      { id: 'share-invite', name: 'Invite: people to invite' },
+      { id: 'share-invite-sent', name: 'Invite sent' },
+      { id: 'share-viewer', name: 'Editor or viewer' },
+      { id: 'share-folder-settings', name: 'Folder settings' },
+      { id: 'share-long-list', name: 'Long list' },
+      { id: 'share-locked-role', name: 'Locked inherited role' },
+      { id: 'share-below-inherited', name: 'Role options below inherited access' },
+      { id: 'share-above-inherited', name: 'Role options above inherited access' },
+      { id: 'share-invite-folder-access', name: 'Invite someone with folder access' },
+      { id: 'share-direct-higher', name: 'Direct role higher than inherited' },
+      { id: 'share-last-owner', name: 'Last owner' },
+    ],
+  },
+  {
     // Not in Figma: content and states that test the layout and the behaviour
     group: 'Edge cases',
     items: [

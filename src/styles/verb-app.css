@@ -816,3 +816,92 @@
 .vn-search-check[data-selected] .vn-search-check-box svg { opacity: 1; }
 /* Below 1024 the avatar sits right after the Share button (Figma 6.0.a, 6.0.b: no gap) */
 @media (max-width: 1023px) { .vn-topbar-avatar { margin-left: var(--gap-0); } }
+
+/* ---------- 16. Sharing: the Share pop-up and Folder settings ---------- */
+:root {
+  --vn-share-width: 540px;             /* 16.0 dialog */
+  --vn-share-width-mobile: 350px;      /* 16.0.b */
+  --vn-text-disabled: #dcdcdc;         /* Text/Disabled, Icon/Disabled: overridden and locked roles, disabled options */
+  --vn-surface-02: #f3f3f3;            /* Surface/02: an invited person's avatar */
+  --vn-surface-03: #eaeaea;            /* Surface/03: initials */
+  --vn-opacity-10: #0000001a;          /* Opacity/10: the person icon of an invite */
+  --vn-share-tip-text: 194px;
+  --vn-tracking-12-medium: -0.35px;   /* the list labels (On this page, From …) */
+  --vn-share-copy-width: 122px;
+  --vn-share-copy-width-mobile: 104px;       /* Copy link: the browser sets Inter 1 px narrower than Figma */
+  --vn-share-invite-text: 39px;        /* Invite: its label in Figma */          /* 16.7: the tooltip wraps at 218 with 12 inside */
+}
+.vn-scrim--share { padding: var(--gap-16); }
+.vn-share { display: flex; flex-direction: column; width: min(var(--vn-share-width), 100%); max-height: 100%; /* it hugs its content; below the window's height the lists scroll (16.6) */ overflow: hidden; box-shadow: var(--vn-shadow-link-dialog); }
+.vn-share-inner { display: flex; flex-direction: column; min-height: 0; flex: 1; outline: none; }
+.vn-share .vn-dialog-top--link { flex: none; padding: var(--gap-20) var(--gap-20) var(--gap-8); }
+.vn-share .vn-dialog-title { padding-top: var(--gap-0); font-size: var(--type-size-24); line-height: var(--vn-line-34); }
+.vn-share-content { display: flex; flex-direction: column; gap: var(--gap-16); min-height: 0; flex: 1; padding: var(--gap-8) var(--gap-12) var(--gap-24); }
+.vn-share-link { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--gap-8); }
+.vn-share-copy { min-width: var(--vn-share-copy-width); display: inline-flex; align-items: center; gap: var(--gap-8); height: var(--size-48); padding: var(--gap-0) var(--gap-14); border: none; border-radius: var(--radius-control-full); background: var(--vn-button-secondary); color: var(--vn-text-primary); font: inherit; font-size: var(--type-size-16); line-height: var(--type-line-height-20); letter-spacing: var(--vn-tracking-16); white-space: nowrap; cursor: pointer; }
+.vn-share-copy[data-hovered] { background: var(--vn-opacity-12); }
+.vn-share-access { color: var(--vn-text-tertiary); font-size: var(--type-size-16); line-height: var(--type-line-height-20); letter-spacing: var(--vn-tracking-16); white-space: nowrap; }
+.vn-share-invite { flex: none; display: flex; align-items: flex-start; gap: var(--gap-8); padding-inline: var(--gap-8); }
+.vn-share-invite.is-stacked { flex-direction: column; align-items: stretch; }
+.vn-share-field-wrap { position: relative; flex: 1; min-width: 0; }
+.vn-share-field { box-sizing: border-box; width: 100%; height: var(--size-48); padding: var(--gap-14) var(--gap-4) var(--gap-14) var(--gap-16); border: var(--stroke-default) solid var(--vn-border-16); border-radius: var(--radius-control-full); background: var(--color-surface-default); color: var(--vn-text-primary); caret-color: var(--vn-text-interactive); font: inherit; font-size: var(--type-size-16); line-height: var(--type-line-height-20); letter-spacing: var(--vn-tracking-16); outline: none; }
+.vn-share-field::placeholder { color: var(--vn-input-placeholder); }
+.vn-share-field:focus { border-color: var(--vn-text-interactive); }
+.vn-share-submit { flex: none; min-width: calc(var(--gap-14) * 2 + var(--vn-share-invite-text)); }
+.vn-share-invite.is-stacked .vn-share-submit { width: 100%; }
+/* The people the field suggests: a list under it, like the mention list */
+.vn-share-suggestions { position: absolute; top: calc(100% + var(--gap-4)); left: var(--gap-0); right: var(--gap-0); z-index: 2; margin: var(--gap-0); padding: var(--gap-4); border: var(--stroke-default) solid var(--vn-border-08); border-radius: var(--radius-control-l); background: var(--color-surface-default); box-shadow: var(--vn-shadow-menu); list-style: none; }
+.vn-share-suggestion { display: flex; align-items: center; gap: var(--gap-8); padding: var(--gap-8); border-radius: var(--radius-control-l); cursor: pointer; }
+.vn-share-suggestion:hover, .vn-share-suggestion:first-child { background: var(--vn-opacity-04); }
+.vn-share-hint { flex: none; margin: var(--gap-0); color: var(--vn-text-tertiary); font-size: var(--type-size-14); line-height: var(--type-line-height-18); letter-spacing: var(--vn-tracking-14); }
+/* The lists scroll under the fixed top (16.6), with a thin bar 2 px right of the rows */
+.vn-share-scroll { display: flex; flex-direction: column; gap: var(--gap-16); min-height: 0; margin-right: calc(var(--gap-6) * -1); padding-right: var(--gap-6); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--vn-border-16) transparent; }
+.vn-share-scroll::-webkit-scrollbar { width: var(--size-4); }
+.vn-share-scroll::-webkit-scrollbar-thumb { border-radius: var(--radius-control-full); background: var(--vn-border-16); }
+.vn-share-scroll::-webkit-scrollbar-track { margin-block: var(--size-32) var(--gap-24); }
+.vn-share-group { display: flex; flex-direction: column; gap: var(--gap-4); }
+.vn-share-group-head { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-8); height: var(--size-28); padding-inline: var(--gap-8); }
+.vn-share-group-label { margin: var(--gap-0); color: var(--vn-text-tertiary); font-size: var(--type-size-12); font-weight: var(--type-weight-medium); line-height: var(--type-line-height-16); letter-spacing: var(--vn-tracking-12-medium); }
+.vn-share-folder-settings { display: inline-flex; align-items: center; gap: var(--gap-6); padding: var(--gap-0); border: none; border-radius: var(--vn-radius-xs); background: none; color: var(--vn-text-tertiary); font: inherit; font-size: var(--type-size-12); line-height: var(--type-line-height-16); letter-spacing: var(--vn-tracking-12); cursor: pointer; }
+.vn-share-folder-settings .vn-icon { color: var(--vn-icon-tertiary); }
+.vn-share-folder-settings[data-hovered] { color: var(--vn-text-primary); }
+.vn-share-list { display: flex; flex-direction: column; margin: var(--gap-0); padding: var(--gap-0); list-style: none; }
+.vn-share-row { display: flex; align-items: center; gap: var(--gap-8); height: var(--size-56); padding: var(--gap-8); border-radius: var(--radius-control-l); }
+.vn-share-row--invite { padding-right: var(--gap-0); }
+.vn-share-row.is-active { background: var(--vn-opacity-04); }
+.vn-share-row.is-active .vn-share-name { color: var(--vn-text-primary); }
+.vn-share-avatar { flex: none; position: relative; display: flex; align-items: center; justify-content: center; width: var(--size-40); height: var(--size-40); overflow: hidden; border-radius: var(--radius-control-full); box-shadow: inset 0 0 0 var(--stroke-default) var(--vn-border-04); }
+.vn-share-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.vn-share-avatar.is-faded { opacity: 0.4; }
+.vn-share-avatar.is-initials { background: var(--vn-surface-03); box-shadow: none; color: var(--vn-text-tertiary); /* Figma Text/Quaternary, darkened to AA on Surface/03 */ font-size: var(--type-size-14); line-height: var(--type-line-height-18); letter-spacing: var(--vn-tracking-14); }
+.vn-share-avatar.is-placeholder { align-items: flex-start; background: var(--vn-surface-02); box-shadow: none; }
+.vn-share-avatar.is-placeholder svg { margin-top: var(--gap-8); fill: var(--vn-opacity-10); }
+.vn-share-who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--gap-2); }
+.vn-share-name, .vn-share-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vn-share-name { color: var(--vn-text-secondary); font-size: var(--type-size-14); line-height: var(--type-line-height-18); letter-spacing: var(--vn-tracking-14); }
+.vn-share-name.is-invited { color: var(--vn-text-tertiary); }
+.vn-share-sub { color: var(--vn-text-tertiary); font-size: var(--type-size-12); line-height: var(--type-line-height-16); letter-spacing: var(--vn-tracking-12); }
+.vn-share-name.is-disabled, .vn-share-sub.is-disabled { color: var(--vn-text-disabled); }
+.vn-share-role { flex: none; display: inline-flex; align-items: center; gap: var(--gap-4); height: var(--type-line-height-18); padding: var(--gap-0); border: none; border-radius: var(--vn-radius-xs); background: none; color: var(--vn-text-interactive); font: inherit; font-size: var(--type-size-14); line-height: var(--type-line-height-18); letter-spacing: var(--vn-tracking-14); cursor: pointer; }
+.vn-share-role.is-overridden, .vn-share-role.is-locked { color: var(--vn-text-disabled); }
+.vn-share-role.is-locked { cursor: default; }
+.vn-share-role.is-text { color: var(--vn-text-tertiary); cursor: default; }
+.vn-share-unpick { flex: none; border-radius: var(--radius-control-full); }
+/* The role menu: 208 wide, 40 tall options of 16, 48 with a reason under the name */
+.vn-menu-popover--role { box-sizing: border-box; width: var(--vn-table-menu-width); min-width: 0; padding: calc(var(--gap-4) - var(--stroke-default)); } /* 208 with its stroke inside, as in Figma: options 200 */
+.vn-menu-item--role { flex-direction: column; align-items: stretch; justify-content: center; gap: var(--gap-4); min-height: var(--size-40); padding: var(--gap-0) var(--gap-12); font-size: var(--type-size-16); line-height: var(--type-line-height-20); letter-spacing: var(--vn-tracking-16); }
+.vn-menu-item--role.has-reason { min-height: var(--size-48); }
+.vn-menu-item--role.is-current { color: var(--vn-text-primary); font-weight: var(--type-weight-medium); }
+.vn-menu-item--role[data-disabled] { color: var(--vn-text-disabled); cursor: default; }
+.vn-menu-item--role.is-danger[data-disabled] { color: var(--vn-text-disabled); }
+.vn-role-reason { font-size: var(--type-size-12); font-weight: var(--type-weight-regular); line-height: var(--type-line-height-16); letter-spacing: var(--vn-tracking-12); }
+.vn-menu-separator--role { margin: var(--gap-2) var(--gap-0); }
+.vn-tip-wrap { display: block; max-width: var(--vn-share-tip-text); white-space: normal; }
+/* 16.4: View only above a viewer's note title */
+.vn-view-only { display: table; margin: var(--gap-0) auto var(--gap-16); padding: var(--gap-2) var(--gap-6); border-radius: var(--radius-control-s); background: var(--vn-opacity-04); color: var(--vn-text-tertiary); font-size: var(--type-size-12); line-height: var(--type-line-height-16); letter-spacing: var(--vn-tracking-12); }
+@media (max-width: 767px) {
+  .vn-scrim--share { padding: var(--gap-16) var(--gap-20); }
+  .vn-share { width: min(var(--vn-share-width-mobile), 100%); }
+  .vn-share-copy { min-width: var(--vn-share-copy-width-mobile); gap: var(--gap-6); height: var(--size-40); padding: var(--gap-0) var(--gap-12); font-size: var(--type-size-14); line-height: var(--type-line-height-18); letter-spacing: var(--vn-tracking-14); }
+  .vn-share-access { font-size: var(--type-size-14); line-height: var(--type-line-height-18); letter-spacing: var(--vn-tracking-14); }
+}

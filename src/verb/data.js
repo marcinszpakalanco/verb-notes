@@ -9,6 +9,9 @@ import personAlbert from '../assets/person-albert.png';
 import personArlene from '../assets/person-arlene.png';
 import personJerome from '../assets/person-jerome.png';
 import personBrooklyn from '../assets/person-brooklyn.png';
+import personAndrew from '../assets/person-andrew.jpg';
+import personMarvin from '../assets/person-marvin.jpg';
+import personArleneShare from '../assets/person-arlene-share.png';
 import logoSolve from '../assets/logo-solve.svg';
 import logoLua from '../assets/logo-lua.svg';
 import { makeNotes } from './library.js';
@@ -349,3 +352,25 @@ function makeLong(i) {
 }
 
 notes['due-diligence'].md = ddMarkdown.base;
+
+// 16. Sharing: the people of the Share pop-up and Folder settings (Figma 16.0 to 16.12) and the roles of the page
+// "Due diligence - NovaTech" and of its folder "Due diligence"
+export const sharePeople = {
+  andrew: { name: 'Andrew Huberman', email: 'andrew.huberman@merck.com', avatar: personAndrew },
+  albert: { name: 'Albert Flores', email: 'albert.flores@merck.com', avatar: personAlbert },
+  marvin: { name: 'Marvin McKinney', email: 'marvin.mckinney@merck.com', avatar: personMarvin },
+  jerome: { name: 'Jerome Bell', email: 'jerome.bell@merck.com', avatar: personJerome },
+  arlene: { name: 'Arlene McCoy', email: 'arlene.mccoy@merck.com', avatar: personArleneShare }, // section 16 has its own photo of Arlene
+  brooklyn: { name: 'Brooklyn Simmons', email: 'brooklyn.simmons@merck.com', avatar: personBrooklyn },
+  esther: { name: 'Esther Howard', email: 'esther.howard@merck.com', avatar: avatar1 },
+  cameron: { name: 'Cameron Williamson', email: 'cameron.williamson@merck.com', avatar: avatar2 },
+  darrell: { name: 'Darrell Steward', email: 'darrell.steward@merck.com', avatar: avatar3 },
+  jordan: { name: 'Jordan Lee', email: 'jordan@merck.com', initials: 'JL' },
+};
+export const sharePage = {
+  folderName: 'Due diligence',
+  folderOwner: 'brooklyn',
+  direct: [{ id: 'andrew', role: 'Owner' }, { id: 'albert', role: 'Editor' }, { id: 'marvin', role: 'Viewer' }],
+  folder: [{ id: 'marvin', role: 'Editor' }, { id: 'jerome', role: 'Editor' }, { id: 'arlene', role: 'Viewer' }, { id: 'brooklyn', role: 'Owner' }],
+  longExtra: [{ id: 'esther', role: 'Editor' }, { id: 'cameron', role: 'Viewer' }, { id: 'darrell', role: 'Viewer' }],
+};

@@ -8,6 +8,7 @@ import { LogoJewel } from './Logo.jsx';
 import { Onboarding } from './Onboarding.jsx';
 import { Editor } from './Editor.jsx';
 import { SearchDialog } from './Search.jsx';
+import { ShareDialog } from './Share.jsx';
 import {
   NOTE_DATE, SPECIAL_COPY, collaborators, edgeNotes, folders as FOLDERS, me, moreFolders, notes as NOTES, recentNotes, specialFolders, workspaces,
 } from './data.js';
@@ -560,7 +561,7 @@ function TopBar({ ws }) {
         {/* Below 1024 search is an icon; mobile has the same actions as tablet (Figma, Dec 14) */}
         {!isDesktop && <IconButton icon="search" label="Search" onPress={() => set({ search: {} })} />}
         <IconButton icon="plus" label="New note" onPress={() => actions.newNote()} />
-        <IconButton icon="share" label="Share" />
+        <IconButton icon="share" label="Share" onPress={() => set({ share: {} })} />
         {/* Copilot and the ⋯ view menu (Rich text / Markdown) are on hold for the next version */}
         <span className="vn-topbar-avatar">
           <span className="vn-avatar vn-avatar--32"><img src={me.avatar} alt={me.name} /></span>
@@ -600,6 +601,8 @@ function NoteView({ ws }) {
       {isMobile && <NoteMeta />}
       <div className="vn-note-content">
         {!isDesktop && <Breadcrumbs ws={ws} className="vn-breadcrumbs--note" />}
+        {/* 16.4: a viewer's note says so above the title */}
+        {state.viewOnly && <span className="vn-view-only">View only</span>}
         {copy && (
           <Banner
             text={copy.noteBanner}
@@ -892,6 +895,7 @@ export function Workspace({ initial = {} }) {
       )}
       {!isDesktop && <Sheet sheet={state.sheet} onClose={() => set({ sheet: null })} />}
       {state.search && <SearchDialog ws={ws} initial={state.search} onClose={() => set({ search: null })} Tip={Tip} />}
+      {state.share && <ShareDialog initial={state.share} onClose={() => set({ share: null })} Tip={Tip} isDesktop={isDesktop} isMobile={isMobile} />}
 
       <Onboarding
         state={state.onboarding}

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { LogIn } from './screens/LogIn.jsx';
 import { Workspace } from './verb/Workspace.jsx';
-import { DD_CHECKLIST, ddMarkdown } from './verb/data.js';
+import { DD_CHECKLIST, ddMarkdown, sharePage } from './verb/data.js';
 import { fileCardHtml, mentionHtml } from './verb/rich.js';
 
 // The states the app opens in, one per scenario (Figma frame in the comment). Below 1024 the sidebar is a drawer, so the
@@ -29,6 +29,9 @@ function newNote(lines = [], first = 'p', extra = '') {
     addTo: { folder: 'deal-notes', note: 'new' },
   };
 }
+// Section 16 opens the note Due diligence - NovaTech in its folder, with the Share pop-up
+const SHARE = { noteId: 'due-diligence', expanded: ['due-diligence'] };
+const SHARE_DIRECT = sharePage.direct;
 const firstLogin = { recent: ['welcome'], noteId: 'welcome' };
 const STATES = {
   // 2. Onboarding
@@ -103,6 +106,20 @@ const STATES = {
   'search-archived': { search: { query: 'NovaTech', archived: true } },
   'search-no-results': { search: { query: 'NovaTech board deck 2019' } },
   'search-no-recent': { search: { noRecent: true } },
+  // 16. Sharing: the pop-up of the note Due diligence - NovaTech (Figma 16.0 to 16.12)
+  'share-owner': { ...SHARE, share: {} }, // 16.0
+  'share-role-menu': { ...SHARE, share: { menu: 'page:albert' } }, // 16.1
+  'share-invite': { ...SHARE, share: { toInvite: [{ id: 'jordan', role: 'Viewer' }], focus: true } }, // 16.2
+  'share-invite-sent': { ...SHARE, share: { direct: [...SHARE_DIRECT, { id: 'jordan', role: 'Viewer', invited: true }] } }, // 16.3
+  'share-viewer': { ...SHARE, viewOnly: true, share: { as: 'arlene' } }, // 16.4
+  'share-folder-settings': { ...SHARE, share: { view: 'folder' } }, // 16.5
+  'share-long-list': { ...SHARE, share: { long: true } }, // 16.6
+  'share-locked-role': { ...SHARE, share: { tip: 'marvin' } }, // 16.7
+  'share-below-inherited': { ...SHARE, share: { menu: 'page:marvin' } }, // 16.8
+  'share-above-inherited': { ...SHARE, share: { direct: [...SHARE_DIRECT, { id: 'arlene', role: 'Editor' }], menu: 'page:arlene' } }, // 16.9
+  'share-invite-folder-access': { ...SHARE, share: { toInvite: [{ id: 'arlene', role: 'Editor' }], menu: 'invite:arlene' } }, // 16.10
+  'share-direct-higher': { ...SHARE, share: { direct: SHARE_DIRECT.map((d) => (d.id === 'marvin' ? { ...d, role: 'Owner' } : d)) } }, // 16.11
+  'share-last-owner': { ...SHARE, share: { folder: sharePage.folder.map((f) => (f.id === 'brooklyn' ? { ...f, role: 'Editor' } : f)), menu: 'page:andrew' } }, // 16.12
   'edge-all-styles': { noteId: 'edge-styles', addTo: { folder: 'templates', note: 'edge-styles' } },
   'edge-long-note': { noteId: 'edge-long-note', addTo: { folder: 'deal-fintech', note: 'edge-long-note' } },
   'edge-empty-workspace': { emptyWorkspace: true, recent: [] },
