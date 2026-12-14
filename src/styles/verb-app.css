@@ -412,8 +412,8 @@
   -webkit-appearance: none;
 }
 .vn-search-input::placeholder { color: var(--vn-input-placeholder); }
+.vn-search-input[readonly] { cursor: text; }
 .vn-search-input::-webkit-search-cancel-button { display: none; }
-.vn-search-trigger { flex: 1; min-width: 0; height: 100%; padding: var(--gap-0); border: none; border-radius: var(--radius-control-full); background: transparent; color: var(--vn-input-placeholder); font: inherit; letter-spacing: var(--vn-tracking-14); text-align: left; cursor: text; outline: none; }
 
 .vn-breadcrumbs { display: flex; align-items: center; gap: var(--gap-4); min-width: 0; color: var(--vn-text-tertiary); }
 .vn-crumb { padding: var(--gap-0); border: none; border-radius: var(--vn-radius-xs); background: transparent; color: var(--vn-text-tertiary); font: inherit; letter-spacing: var(--vn-tracking-14); cursor: pointer; white-space: nowrap; }
@@ -814,3 +814,5 @@
 .vn-search-check-box svg { width: var(--size-12); height: var(--size-12); fill: none; stroke: var(--color-surface-default); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
 .vn-search-check[data-selected] .vn-search-check-box { border-color: var(--vn-border-08); background: var(--vn-check-fill); }
 .vn-search-check[data-selected] .vn-search-check-box svg { opacity: 1; }
+/* Below 1024 the avatar sits right after the Share button (Figma 6.0.a, 6.0.b: no gap) */
+@media (max-width: 1023px) { .vn-topbar-avatar { margin-left: var(--gap-0); } }

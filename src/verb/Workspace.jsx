@@ -518,12 +518,23 @@ function Breadcrumbs({ ws, className }) {
 }
 
 
-// The search field of the top bar opens search (14): a dialog with the query field
+// The search field of the top bar opens search (14): a click, Enter or a typed letter opens the dialog
 function SearchBox({ onOpen }) {
-  const [focus, setFocus] = useState(false);
+  const [focus, setFocus] = useState(null);
   return (
-    <div className={cx('vn-search', focus && 'effect-focus-neutral')} role="search">
-      <Button className="vn-search-trigger" onPress={onOpen} onFocusChange={(f) => setFocus(f && document.activeElement?.matches(':focus-visible'))}>Search</Button>
+    <div className={cx('vn-search', focus === 'keyboard' && 'effect-focus-neutral')} role="search" data-focus-within={focus ? '' : undefined}>
+      <input
+        className="vn-search-input"
+        type="search"
+        placeholder="Search"
+        aria-label="Search pages"
+        aria-haspopup="dialog"
+        readOnly
+        onClick={onOpen}
+        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); onOpen(); } else if (e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); onOpen(e.key.trim()); } }}
+        onFocus={(e) => setFocus(e.target.matches(':focus-visible') ? 'keyboard' : 'pointer')}
+        onBlur={() => setFocus(null)}
+      />
       <IconButton icon="filter" label="Filters" size={32} />
     </div>
   );
@@ -541,18 +552,15 @@ function TopBar({ ws }) {
             <WorkspaceSwitcher workspace={ws.workspace} onSwitch={actions.switchWorkspace} defaultOpen={state.switcherOpen} forceHover={state.force === 'workspace'} compact />
           </>
         )}
-        {isDesktop && <SearchBox onOpen={() => set({ search: {} })} />}
+        {isDesktop && <SearchBox onOpen={(q) => set({ search: typeof q === 'string' ? { query: q } : {} })} />}
         {isDesktop && <Breadcrumbs ws={ws} />}
         {!isMobile && note && <NoteMeta />}
       </div>
       <div className="vn-topbar-right">
-        {!isDesktop && !isMobile && <IconButton icon="search" label="Search" onPress={() => set({ search: {} })} />}
-        {!isMobile && (
-          <>
-            <IconButton icon="plus" label="New note" onPress={() => actions.newNote()} />
-            <IconButton icon="share" label="Share" />
-          </>
-        )}
+        {/* Below 1024 search is an icon; mobile has the same actions as tablet (Figma, Dec 14) */}
+        {!isDesktop && <IconButton icon="search" label="Search" onPress={() => set({ search: {} })} />}
+        <IconButton icon="plus" label="New note" onPress={() => actions.newNote()} />
+        <IconButton icon="share" label="Share" />
         {/* Copilot and the ⋯ view menu (Rich text / Markdown) are on hold for the next version */}
         <span className="vn-topbar-avatar">
           <span className="vn-avatar vn-avatar--32"><img src={me.avatar} alt={me.name} /></span>
