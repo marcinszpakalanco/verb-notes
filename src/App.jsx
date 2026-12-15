@@ -30,6 +30,11 @@ function newNote(lines = [], first = 'p', extra = '') {
     addTo: { folder: 'deal-notes', note: 'new' },
   };
 }
+// The note of sections 13, 18.2 and 19 sits in Deal notes but is not in Recent and leaves the counts as they are (Figma)
+function sampleNote(lines, first) {
+  const { recent, addTo, ...rest } = newNote(lines, first);
+  return rest;
+}
 // Section 18 opens the linked due diligence note in Deal notes
 const PITCH = { expanded: ['pitch-prep'], selectedFolder: 'pitch-prep' };
 const NOVATECH = { noteId: 'due-diligence', expanded: ['due-diligence'] };
@@ -47,8 +52,8 @@ const STATES = {
   // 3. Dashboard: no note open
   dashboard: {}, // 3.0
   'dashboard-switcher': { switcherOpen: true }, // 3.1
-  'dashboard-add-folder': { force: 'folders' }, // 3.2
-  'dashboard-new-folder': { newFolder: { parent: null } }, // 3.3
+  'dashboard-add-folder': { force: 'folders', drawerOpen: true }, // 3.2
+  'dashboard-new-folder': { newFolder: { parent: null }, drawerOpen: true }, // 3.3
   'dashboard-folder-menu': { folderMenu: 'meeting-notes', openSheet: 'folder:meeting-notes', selectedFolder: 'meeting-notes', drawerOpen: true }, // 3.4
   'dashboard-switcher-hover': { force: 'workspace' }, // 3.5
   'dashboard-long-name': { workspaceName: 'Startups Investment Club' }, // 3.6
@@ -58,20 +63,20 @@ const STATES = {
   'sidebar-collapsed-folder-tooltip': { sidebar: 'collapsed', noteId: 'q2', tooltip: 'folder:investor-updates' }, // 4.2
   'sidebar-collapsed-special-tooltip': { sidebar: 'collapsed', noteId: 'q2', tooltip: 'special:trash' }, // 4.3
   'sidebar-folder-opened': { noteId: 'q2', expanded: ['investor-updates'] }, // 4.4
-  'sidebar-special-opened': { noteId: 'q2', expanded: ['trash'] }, // 4.5
+  'sidebar-special-opened': { noteId: 'trash-2', expanded: ['trash'], longTree: true, treeEnd: true }, // 4.5
   // 5. Special folders
-  'trash-expanded': { noteId: 'trash-2', expanded: ['trash'] }, // 5.0
-  'trash-menu': { noteId: 'trash-2', expanded: ['trash'], trashMenu: true, openSheet: 'trash', drawerOpen: true }, // 5.1
-  'private-expanded': { noteId: 'p-team-2', expanded: ['private', 'p-team', 'p-investor', 'p-templates'] }, // 5.2
-  'trash-empty': { emptySpecial: ['trash'], expanded: ['trash'], selectedFolder: 'trash', folderView: 'trash' }, // 5.3
-  'private-empty': { emptySpecial: ['private'], expanded: ['private'], selectedFolder: 'private', folderView: 'private' }, // 5.4
-  'tree-long': { noteId: 'q2', longTree: true, expanded: ['investor-updates'] }, // 5.5
-  'tree-view-more': { noteId: 'q2', longTree: true, expanded: ['deal-notes'] }, // 5.6: long, scrolls under the fade
+  'trash-expanded': { noteId: 'trash-2', expanded: ['trash'], drawerOpen: true, longTree: true, treeEnd: true }, // 5.0
+  'trash-menu': { noteId: 'trash-2', expanded: ['trash'], trashMenu: true, openSheet: 'trash', drawerOpen: true, longTree: true, treeEnd: true }, // 5.1
+  'private-expanded': { noteId: 'p-team-2', expanded: ['private', 'p-team', 'p-investor', 'p-templates'], drawerOpen: true, longTree: true, treeEnd: true }, // 5.2
+  'trash-empty': { emptySpecial: ['trash'], expanded: ['trash'], selectedFolder: 'trash', folderView: 'trash', drawerOpen: true }, // 5.3
+  'private-empty': { emptySpecial: ['private'], expanded: ['private'], selectedFolder: 'private', folderView: 'private', drawerOpen: true }, // 5.4
+  'tree-long': { ...sampleNote(['Sample header', WRITING, 'Please review']), longTree: true, drawerOpen: true }, // 5.5
+  'tree-view-more': { ...sampleNote(['Sample header', WRITING, 'Please review']), longTree: true, drawerOpen: true }, // 5.6: long, scrolls under the fade
   'private-long': { noteId: 'q2', expanded: ['private', 'p-team', 'p-investor', 'p-templates'] }, // 5.7
   // 6. Note: open, breadcrumbs, view mode
   'note-from-recent': { noteId: 'series-a' }, // 6.0
   'note-in-folders': { noteId: 'term-sheet', expanded: ['investor-updates', 'subfolder', 'series-a-folder'] }, // 6.1
-  'note-breadcrumb-clicked': { noteId: 'term-sheet', expanded: ['investor-updates', 'subfolder', 'series-a-folder'], selectedFolder: 'subfolder' }, // 6.2
+  'note-breadcrumb-clicked': { noteId: 'term-sheet', expanded: ['investor-updates', 'subfolder', 'series-a-folder'], selectedFolder: 'subfolder', drawerOpen: true }, // 6.2
   // 7. New note and text styles
   'new-note': { ...newNote(), select: 'start' }, // 7.0
   'new-note-typing': { ...newNote(['Sample header']), select: 'end' }, // 7.1
@@ -96,11 +101,11 @@ const STATES = {
   'table-cell': dd(ddMarkdown.table, { select: { cell: [2, 1] } }), // 10.2
   'table-row-menu': dd(ddMarkdown.table, { select: { cell: [2, 1] }, editor: { tableMenu: 'row' } }), // 10.3
   'table-col-menu': dd(ddMarkdown.table, { select: { cell: [2, 1] }, editor: { tableMenu: 'col' } }), // 10.4
-  'mention-typing': { ...newNote(['Sample header', WRITING, 'Please review']), select: 'end' }, // 13.0
-  'mention-list': { ...newNote(['Sample header', WRITING, 'Please review @']), select: 'end', editor: { mention: true } }, // 13.1
-  'mention-hover': { ...newNote(['Sample header', WRITING, 'Please review @']), select: 'end', editor: { mention: true, mentionHover: 1 } }, // 13.2
-  'mention-added': { ...newNote(['Sample header', WRITING, `Please review ${mentionHtml({ ...ARLENE, by: 'John Carter', at: new Date().toISOString() })}\u200b`]), select: 'end' }, // 13.3
-  'mention-card': { ...newNote(['Sample header', WRITING, `Please review ${mentionHtml({ ...ARLENE, by: 'Brooklyn Simmons', at: new Date(Date.now() - 2 * 864e5).toISOString() })}\u200b`]), select: 'end', editor: { personCard: 0 } }, // 13.4
+  'mention-typing': { ...sampleNote(['Sample header', WRITING, 'Please review']), select: 'end' }, // 13.0
+  'mention-list': { ...sampleNote(['Sample header', WRITING, 'Please review @']), select: 'end', editor: { mention: true } }, // 13.1
+  'mention-hover': { ...sampleNote(['Sample header', WRITING, 'Please review @']), select: 'end', editor: { mention: true, mentionHover: 1 } }, // 13.2
+  'mention-added': { ...sampleNote(['Sample header', WRITING, `Please review ${mentionHtml({ ...ARLENE, by: 'John Carter', at: new Date().toISOString() })}\u200b`]), select: 'end' }, // 13.3
+  'mention-card': { ...sampleNote(['Sample header', WRITING, `Please review ${mentionHtml({ ...ARLENE, by: 'Brooklyn Simmons', at: new Date(Date.now() - 2 * 864e5).toISOString() })}\u200b`]), select: 'end', editor: { personCard: 0 } }, // 13.4
   // Edge cases, not in Figma: content and states that stretch the layout
   'edge-folder-open': { noteId: 'fin-2', expanded: ['deal-notes', 'deal-fintech'] },
   'edge-all-notes': { expanded: ['all'], selectedFolder: 'all' },
@@ -165,10 +170,10 @@ const STATES = {
     { name: 'Tom Reed', color: 'var(--vn-cursor-pumpkin)', after: 'partial release at milestones' },
   ] },
   // 19. Edit history
-  'history-details': { ...newNote(['Sample header', WRITING, 'Please review'], 'h2'), detailsOpen: true }, // 19.0
-  'history-activity': { ...newNote(['Sample header', WRITING, 'Please review'], 'h2'), activity: {} }, // 19.2
-  'history-highlight': { ...newNote(['Sample header', WRITING, 'Please review'], 'h2'), activity: { highlight: 'May 4-0', picked: true }, changeHighlight: 'albert' }, // 19.3: Albert's entry on May 4; on mobile the note with the highlight
-  'presence-card': { ...newNote(['Sample header', WRITING, 'Please review']), presence: 'five', presenceUi: { card: 'Jerome Bell' } }, // 18.2
+  'history-details': { ...sampleNote(['Sample header', WRITING], 'h2'), detailsOpen: true }, // 19.0
+  'history-activity': { ...sampleNote(['Sample header', WRITING], 'h2'), activity: {} }, // 19.2
+  'history-highlight': { ...sampleNote(['Sample header', WRITING], 'h2'), activity: { highlight: 'May 4-0', picked: true }, changeHighlight: 'albert' }, // 19.3: Albert's entry on May 4; on mobile the note with the highlight
+  'presence-card': { ...sampleNote(['Sample header', WRITING, 'Please review']), presence: 'five', presenceUi: { card: 'Jerome Bell' } }, // 18.2
   'edge-all-styles': { noteId: 'edge-styles', addTo: { folder: 'templates', note: 'edge-styles' } },
   'edge-long-note': { noteId: 'edge-long-note', addTo: { folder: 'deal-fintech', note: 'edge-long-note' } },
   'edge-empty-workspace': { emptyWorkspace: true, recent: [] },

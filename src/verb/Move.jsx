@@ -112,7 +112,7 @@ export function MoveSheet({ move, note, folders, onPick, onClose }) {
                     className={(s) => cx('vn-move-chevron', open && 'is-open', focusRing(s))}
                     onPress={() => setExpanded((e) => (open ? e.filter((x) => x !== f.id) : [...e, f.id]))}
                   >
-                    <Icon name="chevron-down-small" size={24} />
+                    <Icon name="chevron-down-small" />
                   </Button>
                 )}
               </li>

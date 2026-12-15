@@ -154,7 +154,7 @@ function TableHandles({ wrapRef, cell, onAction, initialMenu }) {
         <Icon name={icon} />
       </Button>
       <Popover placement="bottom start" offset={4} className="vn-menu-popover vn-menu-popover--icons vn-menu-popover--table motion-enter-pop motion-exit-pop">
-        <Menu aria-label={label} autoFocus="first" className="vn-menu" onAction={(id) => onAction(id)}>
+        <Menu aria-label={label} className="vn-menu" onAction={(id) => onAction(id)}>
           {items.map((a, i) => (
             <React.Fragment key={a.id}>
               {i === 2 && <Separator className="vn-menu-separator" />}
@@ -630,6 +630,7 @@ export function Editor({ note, noteId, onChange, onTour, onOpenNote, notesIndex,
       Array.from(table.rows).forEach((r) => r.cells[col]?.remove());
       if (!table.rows[0].cells.length) { const p = wrap.nextElementSibling; wrap.remove(); target = p; } else target = tr.cells[Math.min(col, tr.cells.length - 1)];
     }
+    if (table.isConnected && table.rows[0]) table.style.setProperty('--cols', table.rows[0].cells.length); // a wide table scrolls on touch
     ref.current.focus({ preventScroll: true });
     if (target) range.current = place(target, 'end');
     setCell(target?.nodeName === 'TD' ? target : null);

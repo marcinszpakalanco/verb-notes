@@ -107,7 +107,6 @@ function WorkspaceSwitcher({ workspace, onSwitch, onWorkspaces, defaultOpen, for
       <Popover placement="bottom start" offset={4} containerPadding={8} className="vn-menu-popover vn-menu-popover--workspaces motion-enter-pop motion-exit-pop">
         <Menu
           aria-label="Workspaces"
-          autoFocus="first"
           className="vn-menu"
           selectionMode="single"
           selectedKeys={[workspace.id]}
@@ -195,7 +194,7 @@ function RowMenu({ item, items, onAction, defaultOpen, align = 'row' }) {
         <Icon name="more-vertical" />
       </Button>
       <Popover {...place} containerPadding={0} className="vn-menu-popover vn-menu-popover--icons motion-enter-pop motion-exit-pop">
-        <Menu aria-label={`${item.name} actions`} autoFocus="first" className="vn-menu" onAction={(key) => onAction(key, item)}>
+        <Menu aria-label={`${item.name} actions`} className="vn-menu" onAction={(key) => onAction(key, item)}>
           <MenuItems items={items} />
         </Menu>
       </Popover>
@@ -432,7 +431,7 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
         icon="file"
         label={note.title}
         depth={depth}
-        selected={state.noteId === id}
+        selected={state.noteId === id && !inTrash} // a note open from Trash is not marked in the list (4.5, 5.0, 5.1)
         className={cx(draggable && 'is-draggable', dragged && (state.drag.lifted === false ? 'is-hovered' : 'is-drag-source'), state.force === `note:${id}` && 'is-hovered')}
         // Capture phase: the row's Button stops pointerdown from bubbling
         rowProps={draggable || (!isDesktop && !inTrash) ? pressProps(id, note, 'tree', draggable) : undefined}
@@ -458,7 +457,7 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
       rows.push(
         <NavRow
           key={f.id}
-          icon={special ? f.icon : 'folder'}
+          icon={special ? f.icon : (isOpen && hasContent && !f.virtual ? 'folder-open' : 'folder')}
           label={f.name}
           count={count}
           depth={depth}
@@ -496,6 +495,19 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
     if (!specialTop || !scrollRef.current || !specialRef.current) return;
     scrollRef.current.scrollTop = specialRef.current.offsetTop - scrollRef.current.offsetTop;
   }, [specialTop]);
+
+  // A scenario can open with the folder tree scrolled to the folders, as the Figma frames of an open special folder (4.5, 5.0 to 5.2)
+  useEffect(() => {
+    if (!state.treeEnd || !scrollRef.current) return;
+    const el = scrollRef.current;
+    requestAnimationFrame(() => {
+      // The Figma frames show the folder list from All, with Recent and the Folders label scrolled out of view
+      const groups = el.querySelectorAll('.vn-nav-group');
+      const first = groups[1]?.querySelector('.vn-row');
+      if (first) el.scrollTop = first.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // The special folders block scrolls on its own at the bottom and fades out when there is more below (5.0, 5.2)
   const [specialFade, setSpecialFade] = useState(false);

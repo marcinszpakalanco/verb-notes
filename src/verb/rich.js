@@ -8,7 +8,7 @@ const attr = (t) => esc(t).replace(/"/g, '&quot;');
 export const checkItem = (checked, html = '<br>') => `<li data-checked="${checked}"><span class="vn-checkbox" contenteditable="false" role="checkbox" aria-checked="${checked}" aria-label="Done" tabindex="-1"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 6.2 L5.1 8.3 L9.2 4.2"/></svg></span><span class="vn-check-text">${html}</span></li>`;
 
 // A table (10.1): equal columns, the first row a plain row too; wrapped so a wide table scrolls sideways
-export const tableHtml = (rows) => `<div class="vn-table-wrap" role="region" aria-label="Table" tabindex="0"><table class="vn-table"><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c || '<br>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+export const tableHtml = (rows) => `<div class="vn-table-wrap" role="region" aria-label="Table" tabindex="0"><table class="vn-table" style="--cols: ${rows[0]?.length || 3}"><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c || '<br>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 
 // ---------- 12. Attachments: a file card in the note ----------
 const FILE_SHAPE = '<svg class="vn-file-shape" width="24" height="32" viewBox="0 0 24 32" aria-hidden="true"><path class="vn-file-paper" d="M0 4C0 1.79 1.79 0 4 0H16L24 8V28C24 30.21 22.21 32 20 32H4C1.79 32 0 30.21 0 28V4Z"/><path class="vn-file-line" d="M4 .5H15.8L23.5 8.2V28C23.5 29.93 21.93 31.5 20 31.5H4C2.07 31.5 .5 29.93 .5 28V4C.5 2.07 2.07 .5 4 .5ZM16 .5V6C16 7.1 16.9 8 18 8H23.5" fill="none"/></svg>';

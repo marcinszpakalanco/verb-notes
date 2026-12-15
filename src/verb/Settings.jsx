@@ -100,7 +100,7 @@ export function AvatarMenu({ isDesktop, onSettings, onSignOut, onSheet, defaultO
     <MenuTrigger defaultOpen={defaultOpen}>
       <Button aria-label={`${me.name}: account`} className={(s) => cx('vn-topbar-avatar', 'vn-avatar-trigger', focusRing(s))}>{avatar}</Button>
       <Popover placement="bottom end" offset={4} className="vn-menu-popover vn-menu-popover--icons motion-enter-pop motion-exit-pop">
-        <Menu aria-label="Account" autoFocus="first" className="vn-menu" onAction={(k) => (k === 'settings' ? onSettings() : onSignOut())}>
+        <Menu aria-label="Account" className="vn-menu" onAction={(k) => (k === 'settings' ? onSettings() : onSignOut())}>
           <MenuItem id="settings" textValue="Settings" className={(s) => cx('vn-menu-item', 'vn-menu-item--icon', focusRing(s))}>
             <Icon name="settings16" /><span className="vn-menu-item-label">Settings</span>
           </MenuItem>
@@ -204,7 +204,7 @@ function RowMenu({ person, isDesktop, defaultOpen, onRemove, openSheet }) {
     <MenuTrigger defaultOpen={defaultOpen}>
       <Button aria-label={label} className={(s) => cx('vn-members-more', focusRing(s))}><Icon name="more-vertical" /></Button>
       <Popover placement="bottom end" offset={4} className="vn-menu-popover vn-menu-popover--icons motion-enter-pop motion-exit-pop">
-        <Menu aria-label={`${person.email} actions`} autoFocus="first" className="vn-menu" onAction={onRemove}>
+        <Menu aria-label={`${person.email} actions`} className="vn-menu" onAction={onRemove}>
           <MenuItem id="remove" textValue="Remove member" className={(s) => cx('vn-menu-item', 'vn-menu-item--icon', 'is-danger', focusRing(s))}>
             <Icon name="trash" /><span className="vn-menu-item-label">Remove member</span>
           </MenuItem>
@@ -299,7 +299,7 @@ export function AddMemberDialog({ workspace, folders, initial = {}, onAdd, onClo
             aria-label="Email"
           >
             <span className="vn-add-label" aria-hidden="true">Email</span>
-            <Input className="vn-add-field" type="email" autoFocus={!isMobile && !initial.suggest} />
+            <Input className="vn-add-field" type="email" autoFocus={!isMobile && !initial.suggest && !initial.email} />
             <Popover placement="bottom start" offset={4} className="vn-menu-popover vn-add-suggest motion-enter-pop motion-exit-pop">
               <ListBox className="vn-menu" aria-label="People in your organization">
                 {(p) => (
@@ -323,7 +323,7 @@ export function AddMemberDialog({ workspace, folders, initial = {}, onAdd, onClo
                   {kids
                     ? <Button aria-label={`${isOpen ? 'Collapse' : 'Expand'} ${f.name}`} aria-expanded={isOpen} className={(s) => cx('vn-add-chevron', isOpen && 'is-open', focusRing(s))} onPress={() => setOpen((o) => (isOpen ? o.filter((x) => x !== f.id) : [...o, f.id]))}><Icon name="chevron-down-small" /></Button>
                     : <span className="vn-add-chevron" aria-hidden="true" />}
-                  <Checkbox className={(s) => cx('vn-fcheck', focusRing(s))} isSelected={inc || checked.includes(f.id)} isDisabled={inc} onChange={(on) => toggle(f, on)}>
+                  <Checkbox className={(s) => cx('vn-fcheck', inc && 'is-included', focusRing(s))} isSelected={inc || checked.includes(f.id)} isDisabled={inc} onChange={(on) => toggle(f, on)}>
                     <span className="vn-fcheck-box" aria-hidden="true"><Icon name="check-small" /></span>
                     <span className="vn-fcheck-label">{f.name}</span>
                   </Checkbox>
@@ -383,7 +383,7 @@ function RoleSelect({ label, value, onChange, options, placeholderLook }) {
       <span className="vn-add-label" aria-hidden="true">{label}</span>
       <Button aria-label={label} className={(s) => cx('vn-add-field', 'vn-add-select', placeholderLook && 'is-placeholder', focusRing(s))}>
         <SelectValue />
-        <Icon name="chevron-down" />
+        <Icon name="chevron-down-small" />
       </Button>
       <Popover placement="bottom start" offset={4} className="vn-menu-popover vn-add-options motion-enter-pop motion-exit-pop">
         <ListBox className="vn-menu" aria-label={label}>
