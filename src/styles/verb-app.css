@@ -632,12 +632,10 @@
 }
 @media (max-width: 767px) {
   .vn-topbar { padding-right: var(--gap-12); }
-  .vn-dialog-top { padding: var(--gap-16) var(--gap-8) var(--gap-0) var(--gap-16); }
-  .vn-dialog-title { font-size: var(--type-size-20); line-height: var(--type-line-height-28); padding-top: var(--gap-8); }
-  .vn-dialog-content { gap: var(--gap-16); padding: var(--gap-4) var(--gap-16) var(--gap-16); }
-  .vn-player { height: auto; aspect-ratio: 326 / 152; }
-  .vn-player-poster { width: calc(100% - 2 * var(--gap-24)); }
-  .vn-player-play { width: var(--size-40); height: var(--size-40); }
+  /* 2.0.b: the dialog keeps the desktop paddings and Title 24/34; it is 350 wide, 20 from the edges */
+  .vn-scrim--dialog { padding: var(--gap-20); }
+  .vn-player { height: auto; aspect-ratio: 310 / 228; }
+  .vn-player-poster { width: calc(100% - 2 * var(--gap-20)); max-height: calc(100% - 2 * var(--gap-30, 30px)); } /* 270 x 175 in a 310 x 228 player */
   .vn-dialog-buttons .vn-button-secondary { width: 100%; }
   .vn-player-buttons .vn-player-speed { display: none; }
   .vn-editor-toolbar { max-width: calc(100% - var(--gap-24)); overflow-x: auto; }
