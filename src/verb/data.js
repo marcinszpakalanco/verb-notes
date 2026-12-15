@@ -16,7 +16,8 @@ import logoSolve from '../assets/logo-solve.svg';
 import logoLua from '../assets/logo-lua.svg';
 import { makeNotes } from './library.js';
 
-export const me = { firstName: 'John', name: 'John Carter', avatar: avatarJohn };
+// The signed-in person: Andrew Huberman, the owner of Startups (22, 23; Marcin, Dec 15). The photo file keeps its old name.
+export const me = { firstName: 'Andrew', name: 'Andrew Huberman', email: 'andrew.huberman@merck.com', avatar: avatarJohn };
 
 // The people in a note, the first two are in it now (the green dot)
 export const collaborators = [
@@ -428,3 +429,21 @@ export const activity = {
     { label: 'May 2', entries: ['albert', 'arlene', 'jerome', 'marvin', 'jerome', 'esther'].map((who) => ({ who })) },
   ],
 };
+
+// 23. Workspace settings: the members of Startups with their workspace role, and the people of the organization the
+// Add someone field suggests (23.4)
+export const workspaceInfo = { documents: 214, folders: 11, plan: 'Team', lastActive: 'Just now', version: '1.0.0', signInLink: 'notes.verb.com', today: 'Dec 15, 2026' };
+export const workspaceMembers = [
+  { id: 'andrew', name: 'Andrew Huberman', email: 'andrew.huberman@merck.com', avatar: avatarJohn, role: 'Owner', added: 'Jun 7, 2025', you: true },
+  { id: 'arlene', name: 'Arlene McCoy', email: 'arlene.mccoy@outlook.com', avatar: personArleneShare, role: 'Moderator', added: 'Oct 11, 2025' },
+  { id: 'brooklyn', name: 'Brooklyn Simmons', email: 'brooklyn.simmons@icloud.com', avatar: personBrooklyn, role: 'Member', added: 'Oct 2, 2025' },
+  { id: 'albert', name: 'Albert Flores', email: 'albert.flores@gmail.com', avatar: personAlbert, role: 'Member', added: 'Sep 12, 2025' },
+  { id: 'jerome', name: 'Jerome Bell', email: 'jerome.bell@outlook.com', avatar: personJerome, role: 'Member', added: 'Sep 30, 2025' },
+  { id: 'marvin', name: 'Marvin McKinney', email: 'marvin.mckinney@gmail.com', avatar: personMarvin, role: 'Member', added: 'Oct 15, 2025' },
+  { id: 'esther', name: 'Esther Howard', email: 'esther.howard@yahoo.com', avatar: avatar1, role: 'Member', added: 'Jul 19, 2025' },
+  { id: 'cameron', name: 'Cameron Williamson', email: 'cameron.williamson@gmail.com', avatar: avatar2, role: 'Member', added: 'Sep 22, 2025' },
+];
+export const orgPeople = [
+  { id: 'james', name: 'James Taylor', email: 'james.taylor@merck.com', initials: 'JT' },
+  { id: 'jacob', name: 'Jacob Jones', email: 'jacob.jones@merck.com', initials: 'JJ' },
+];

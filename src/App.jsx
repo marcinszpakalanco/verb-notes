@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { LogIn } from './screens/LogIn.jsx';
 import { Workspace } from './verb/Workspace.jsx';
 import { DD_CHECKLIST, ddMarkdown, sharePage } from './verb/data.js';
-import { moveWarnings } from './verb/data.js';
+import { moveWarnings, workspaceMembers } from './verb/data.js';
 import { fileCardHtml, mentionHtml } from './verb/rich.js';
 
 // The states the app opens in, one per scenario (Figma frame in the comment). Below 1024 the sidebar is a drawer, so the
@@ -33,6 +33,7 @@ function newNote(lines = [], first = 'p', extra = '') {
 // Section 18 opens the linked due diligence note in Deal notes
 const PITCH = { expanded: ['pitch-prep'], selectedFolder: 'pitch-prep' };
 const NOVATECH = { noteId: 'due-diligence', expanded: ['due-diligence'] };
+const WITH_INVITED = [...workspaceMembers, { id: 'john.miller@example.com', email: 'john.miller@example.com', invited: true, role: 'Member', added: 'Dec 15, 2026' }];
 const MOVED_NOVATECH = { noteId: 'due-diligence', expanded: ['pitch-prep'], relocated: { note: 'due-diligence', to: 'pitch-prep' } };
 const PRESENCE_NOTE = (() => { const b = dd(LINKED); return { ...b, notes: { 'due-diligence': { ...b.notes['due-diligence'], folder: 'deal-notes' } } }; })();
 // Section 16 opens the note Due diligence - NovaTech in its folder, with the Share pop-up
@@ -144,6 +145,19 @@ const STATES = {
   'toast-error': { ...MOVED_NOVATECH, snackbar: { kind: 'error', text: "The note couldn't be saved due to a network issue. Check your connection and try again.", action: { id: 'retry', label: 'Retry' } } }, // 21.1
   'toast-info': { ...MOVED_NOVATECH, viewOnly: true, snackbar: { kind: 'info', text: 'This note is read-only.', action: { id: 'request-access', label: 'Request access' } } }, // 21.2
   'toast-restored': { noteId: 'term-sheet', expanded: ['investor-updates', 'subfolder', 'series-a-folder'], snackbar: { kind: 'success', text: 'Note restored to Series A', action: { id: 'view-note', label: 'View note', noteId: 'term-sheet' } } }, // 21.3
+  // 22, 23. Settings and workspace settings (Andrew Huberman, the owner of Startups)
+  'avatar-menu': { avatarMenu: true, openSheet: 'account:me' }, // 22.2: a menu on desktop, a sheet on touch
+  settings: { page: 'settings' }, // 22.0, 23.0
+  'ws-panel': { page: 'settings', wsPanel: {} }, // 23.1
+  'ws-panel-scrolled': { page: 'settings', wsPanel: { scrolled: true } }, // 23.2
+  'add-member': { page: 'settings', wsPanel: {}, addMember: {} }, // 23.3
+  'add-member-suggest': { page: 'settings', wsPanel: {}, addMember: { email: 'ja', suggest: true } }, // 23.4
+  'add-member-folders': { page: 'settings', wsPanel: {}, addMember: { email: 'john.miller@example.com', checked: ['deal-notes'], open: ['deal-notes'] } }, // 23.5
+  'added-invite': { page: 'settings', wsPanel: {}, members: WITH_INVITED, addMember: { step: 'added', added: { email: 'john.miller@example.com' } } }, // 23.6
+  'added-org': { page: 'settings', wsPanel: {}, members: [...workspaceMembers, { id: 'james', name: 'James Taylor', email: 'james.taylor@merck.com', initials: 'JT', role: 'Member', added: 'Dec 15, 2026' }], addMember: { step: 'added-org', added: { name: 'James Taylor' } } }, // 23.7
+  'members-invited': { page: 'settings', wsPanel: {}, members: WITH_INVITED }, // 23.8
+  'member-menu': { page: 'settings', wsPanel: { menu: 'john.miller@example.com' }, members: WITH_INVITED, openSheet: 'member:john.miller@example.com' }, // 23.9
+  'member-remove': { page: 'settings', wsPanel: {}, members: WITH_INVITED, removeMember: WITH_INVITED[WITH_INVITED.length - 1] }, // 23.10
   // 17.0 People editing together: the note's collaborators; colours are the Figma badge colours
   'collab-cursors': { noteId: 'series-a', cursors: [
     { name: 'Andrew Miles', color: 'var(--vn-cursor-violet)', after: 'Pro-rata rights for all investors above $250K' },

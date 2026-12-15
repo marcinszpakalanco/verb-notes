@@ -196,6 +196,28 @@ export const scenarios = [
     ],
   },
   {
+    group: '22. Settings',
+    items: [
+      { id: 'settings', name: 'Settings' },
+      { id: 'avatar-menu', name: 'Avatar menu' },
+    ],
+  },
+  {
+    group: '23. Workspace settings',
+    items: [
+      { id: 'ws-panel', name: 'Workspace settings: members' },
+      { id: 'ws-panel-scrolled', name: 'Members: scrolled to the right' },
+      { id: 'add-member', name: 'Add someone: empty' },
+      { id: 'add-member-suggest', name: 'Add someone: people from the organization' },
+      { id: 'add-member-folders', name: 'Add someone: folders chosen' },
+      { id: 'added-invite', name: 'Added to workspace' },
+      { id: 'added-org', name: 'Added: person from the organization' },
+      { id: 'members-invited', name: 'Members: invited' },
+      { id: 'member-menu', name: 'Members: remove invited' },
+      { id: 'member-remove', name: 'Remove invited: confirm' },
+    ],
+  },
+  {
     // Not in Figma: content and states that test the layout and the behaviour
     group: 'Edge cases',
     items: [

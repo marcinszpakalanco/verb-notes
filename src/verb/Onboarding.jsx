@@ -98,8 +98,8 @@ function Player({ playing, onPlay, isMobile }) {
 export function Onboarding({ state, workspace, isMobile, onPlay, onClose }) {
   const title = isMobile ? `Welcome, ${me.firstName}` : `Welcome to ${workspace.name}, ${me.firstName}`;
   const text = isMobile
-    ? `Andrew added you to ${workspace.name}. Here's a 1‑minute tour of Verb Notes.`
-    : "Andrew added you to this workspace. Here's a 1‑minute tour of Verb Notes.";
+    ? `Brooklyn added you to ${workspace.name}. Here's a 1‑minute tour of Verb Notes.`
+    : "Brooklyn added you to this workspace. Here's a 1‑minute tour of Verb Notes.";
   return (
     <ModalOverlay isOpen={!!state} onOpenChange={(o) => !o && onClose()} isDismissable={false} className="vn-scrim vn-scrim--dialog motion-enter-scrim motion-exit-scrim">
       <Modal className="vn-dialog motion-enter-dialog motion-exit-dialog">

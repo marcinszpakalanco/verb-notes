@@ -12,8 +12,9 @@ import { ShareDialog } from './Share.jsx';
 import { Presence } from './Presence.jsx';
 import { DragPreview, MoveSheet, MoveWarning, Snackbar } from './Move.jsx';
 import { ActivityPanel, NoteDate } from './Activity.jsx';
+import { AddMemberDialog, AvatarMenu, RemoveMemberDialog, SettingsPage, WorkspacePanel } from './Settings.jsx';
 import {
-  NOTE_DATE, SPECIAL_COPY, edgeNotes, folders as FOLDERS, me, moreFolders, moveWarnings, notes as NOTES, recentNotes, specialFolders, workspaces,
+  NOTE_DATE, SPECIAL_COPY, edgeNotes, folders as FOLDERS, me, moreFolders, moveWarnings, workspaceInfo, workspaceMembers, notes as NOTES, recentNotes, specialFolders, workspaces,
 } from './data.js';
 
 const cx = (...a) => a.filter(Boolean).join(' ');
@@ -80,7 +81,7 @@ function WorkspaceLogo({ workspace, size = 28 }) {
 }
 
 // The workspace name and its switcher (3.1, 3.5, 3.6): opens 4 px below, ⌘1 to ⌘3 switch
-function WorkspaceSwitcher({ workspace, onSwitch, defaultOpen, forceHover, compact }) {
+function WorkspaceSwitcher({ workspace, onSwitch, onWorkspaces, defaultOpen, forceHover, compact }) {
   const labelRef = useRef(null);
   const [truncated, setTruncated] = useState(false);
   useLayoutEffect(() => {
@@ -110,7 +111,7 @@ function WorkspaceSwitcher({ workspace, onSwitch, defaultOpen, forceHover, compa
           className="vn-menu"
           selectionMode="single"
           selectedKeys={[workspace.id]}
-          onAction={(key) => key !== 'all-workspaces' && onSwitch(key)}
+          onAction={(key) => (key === 'all-workspaces' ? onWorkspaces?.() : onSwitch(key))}
         >
           {workspaces.map((w) => (
             <MenuItem key={w.id} id={w.id} textValue={w.name} className={(s) => cx('vn-menu-item', 'vn-menu-item--workspace', focusRing(s))}>
@@ -161,6 +162,11 @@ const OPEN_NOTE_ACTIONS = [
   { id: 'delete', label: 'Delete', icon: 'sheet-delete', danger: true },
 ];
 const SPECIAL_IDS = ['trash', 'archive', 'shared', 'private'];
+// The avatar on touch (22.2)
+const ACCOUNT_ACTIONS = [
+  { id: 'settings', label: 'Settings', icon: 'settings16' },
+  { id: 'sign-out', label: 'Sign out', icon: 'sign-out' },
+];
 // The Trash row (5.1)
 const TRASH_ACTIONS = [
   { id: 'empty-trash', label: 'Empty trash', icon: 'trash', danger: true },
@@ -513,7 +519,7 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
   return (
     <nav className={cx('vn-sidebar', `vn-sidebar--${mode}`)} aria-label="Sidebar">
       <div className="vn-sidebar-header">
-        <WorkspaceSwitcher workspace={ws.workspace} onSwitch={actions.switchWorkspace} defaultOpen={mode !== 'drawer' && state.switcherOpen} forceHover={mode !== 'drawer' && state.force === 'workspace'} />
+        <WorkspaceSwitcher workspace={ws.workspace} onSwitch={actions.switchWorkspace} onWorkspaces={actions.openWorkspaceSettings} defaultOpen={mode !== 'drawer' && state.switcherOpen} forceHover={mode !== 'drawer' && state.force === 'workspace'} />
         {mode === 'drawer'
           ? <IconButton icon="sidebar" label="Close sidebar" square onPress={onCloseDrawer} tip={false} className="vn-sidebar-toggle is-visible" />
           : <IconButton icon="sidebar" label="Collapse sidebar" square onPress={onCollapse} tipPlacement="bottom" className={cx('vn-sidebar-toggle', state.noteId && 'is-visible')} />}
@@ -664,25 +670,42 @@ function TopBar({ ws }) {
   return (
     <header className="vn-topbar">
       <div className="vn-topbar-left">
-        {!isDesktop && (
+        {/* 22, 23: Settings has its title in the top bar; on tablet and mobile a back button replaces the menu */}
+        {state.page === 'settings' && !isDesktop && (
+          <>
+            <IconButton icon="chevron-left" label="Back" square onPress={() => set({ page: null, wsPanel: null })} tip={false} />
+            <h1 className="vn-topbar-title">Settings</h1>
+          </>
+        )}
+        {state.page === 'settings' && isDesktop && <h1 className="vn-topbar-title">Settings</h1>}
+        {!isDesktop && state.page !== 'settings' && (
           <>
             <IconButton icon="menu" label="Open sidebar" square onPress={() => set({ drawerOpen: true })} tip={false} />
-            <WorkspaceSwitcher workspace={ws.workspace} onSwitch={actions.switchWorkspace} defaultOpen={state.switcherOpen} forceHover={state.force === 'workspace'} compact />
+            <WorkspaceSwitcher workspace={ws.workspace} onSwitch={actions.switchWorkspace} onWorkspaces={actions.openWorkspaceSettings} defaultOpen={state.switcherOpen} forceHover={state.force === 'workspace'} compact />
           </>
         )}
         {isDesktop && <SearchBox onOpen={(q) => set({ search: typeof q === 'string' ? { query: q } : {} })} />}
-        {isDesktop && <Breadcrumbs ws={ws} />}
+        {isDesktop && state.page !== 'settings' && <Breadcrumbs ws={ws} />}
         {!isMobile && note && <NoteMeta state={state} set={set} isDesktop={isDesktop} />}
       </div>
       <div className="vn-topbar-right">
         {/* Below 1024 search is an icon; mobile has the same actions as tablet (Figma, Dec 14) */}
-        {!isDesktop && <IconButton icon="search" label="Search" onPress={() => set({ search: {} })} />}
-        <IconButton icon="plus" label="New note" onPress={() => actions.newNote()} />
-        <IconButton icon="share" label="Share" onPress={() => set({ share: {} })} />
+        {state.page !== 'settings' && (
+          <>
+            {!isDesktop && <IconButton icon="search" label="Search" onPress={() => set({ search: {} })} />}
+            <IconButton icon="plus" label="New note" onPress={() => actions.newNote()} />
+            <IconButton icon="share" label="Share" onPress={() => set({ share: {} })} />
+          </>
+        )}
         {/* Copilot and the ⋯ view menu (Rich text / Markdown) are on hold for the next version */}
-        <span className="vn-topbar-avatar">
-          <span className="vn-avatar vn-avatar--32"><img src={me.avatar} alt={me.name} /></span>
-        </span>
+        {/* 22.2: the avatar opens Settings and Sign out */}
+        <AvatarMenu
+          isDesktop={isDesktop}
+          defaultOpen={state.avatarMenu}
+          onSettings={actions.openSettings}
+          onSignOut={actions.signOut}
+          onSheet={() => set({ sheet: { label: 'Account', items: ACCOUNT_ACTIONS, onAction: (k) => (k === 'settings' ? actions.openSettings() : actions.signOut()) } })}
+        />
       </div>
     </header>
   );
@@ -785,7 +808,7 @@ const newId = (p) => `${p}-${Date.now().toString(36)}-${(uid += 1)}`;
 
 /* The Verb Notes app: the sidebar, the top bar, a note or an empty state, the onboarding pop-up.
    initial: the state a scenario opens in (see App.jsx). */
-export function Workspace({ initial = {} }) {
+export function Workspace({ initial = {}, go }) {
   const isDesktop = useMedia('(min-width: 1024px)');
   const isMobile = useMedia('(max-width: 767px)');
   const { notes: extraNotes, ...rest } = initial;
@@ -821,6 +844,7 @@ export function Workspace({ initial = {} }) {
       tooltip: null,
       force: null,
       workspaceName: null,
+      members: workspaceMembers,
       ...rest,
       folders,
       special,
@@ -837,7 +861,7 @@ export function Workspace({ initial = {} }) {
 
   const actions = useMemo(() => ({
     openNote(id) {
-      set({ noteId: id, activity: null, changeHighlight: null, drawerOpen: false, force: null, selectedFolder: null, folderView: null, select: null, styleMenuOpen: false, editor: null });
+      set({ noteId: id, page: null, wsPanel: null, activity: null, changeHighlight: null, drawerOpen: false, force: null, selectedFolder: null, folderView: null, select: null, styleMenuOpen: false, editor: null });
     },
     // A folder row: opens or closes it and marks it; an empty special folder shows its empty state (5.3, 5.4)
     pressFolder(f, special) {
@@ -980,9 +1004,23 @@ export function Workspace({ initial = {} }) {
       if (key === 'delete') actions.deleteFolder(folder.id);
     },
     replayTour() { set({ onboarding: 'intro' }); },
+    // 22, 23
+    openSettings() { set({ page: 'settings', noteId: null, folderView: null, selectedFolder: null, wsPanel: null, drawerOpen: false, sheet: null, activity: null }); },
+    openWorkspaceSettings() { set({ page: 'settings', noteId: null, folderView: null, selectedFolder: null, wsPanel: {}, drawerOpen: false, switcherOpen: false }); },
+    signOut() { goRef.current?.('login'); },
+    addMember(person, role) {
+      set((s) => ({
+        members: [...s.members, person.id
+          ? { id: person.id, name: person.name, email: person.email, initials: person.initials, role, added: workspaceInfo.today }
+          : { id: person.email, email: person.email, invited: true, role, added: workspaceInfo.today }],
+      }));
+    },
+    removeMember(id) { set((s) => ({ members: s.members.filter((m) => m.id !== id), removeMember: null })); },
   }), []);
   const stateRef = useRef(state);
   stateRef.current = state;
+  const goRef = useRef(go);
+  goRef.current = go;
   const desktopRef = useRef(isDesktop);
   desktopRef.current = isDesktop;
   function isDesktopNow() { return desktopRef.current; }
@@ -996,6 +1034,11 @@ export function Workspace({ initial = {} }) {
       if (f) set({ sheet: { label: `${f.name} actions`, items: FOLDER_ACTIONS, onAction: (key) => actions.folderAction(key, f) } });
     }
     if (kind === 'trash') set({ sheet: { label: 'Trash actions', items: TRASH_ACTIONS, onAction: actions.trashAction } });
+    if (kind === 'account') set({ sheet: { label: 'Account', items: ACCOUNT_ACTIONS, onAction: (k) => (k === 'settings' ? actions.openSettings() : actions.signOut()) } });
+    if (kind === 'member') {
+      const m = stateRef.current.members.find((x) => x.id === id);
+      if (m) set({ sheet: { label: `${m.email} actions`, items: [{ id: 'remove', label: 'Remove member', icon: 'sheet-delete', danger: true }], onAction: () => set({ removeMember: m, sheet: null }) } });
+    }
     if (kind === 'note') {
       const n = notes[id];
       if (n) set({ sheet: { label: `${n.title} actions`, items: OPEN_NOTE_ACTIONS, onAction: (key) => actions.noteAction(key, { id, name: n.title }) } });
@@ -1056,7 +1099,10 @@ export function Workspace({ initial = {} }) {
               onClose={() => set({ activity: null, changeHighlight: null })}
             />
           )}
-          {!state.noteId && view && (
+          {state.page === 'settings' && !state.noteId && (
+            <SettingsPage workspace={workspace} isMobile={isMobile} onWorkspace={() => set({ wsPanel: {} })} onSignOut={actions.signOut} />
+          )}
+          {!state.noteId && state.page !== 'settings' && view && (
             <EmptyState
               key={state.folderView}
               icon={tree[state.folderView]?.node.icon || 'folder'}
@@ -1065,7 +1111,7 @@ export function Workspace({ initial = {} }) {
               banner={view.banner}
             />
           )}
-          {!state.noteId && !view && (allNotes(state.folders).length === 0
+          {!state.noteId && state.page !== 'settings' && !view && (allNotes(state.folders).length === 0
             ? <EmptyState title="No notes yet" hint="Create your first note with the + button at the top." />
             : <EmptyState />)}
         </main>
@@ -1097,6 +1143,25 @@ export function Workspace({ initial = {} }) {
         onMove={() => actions.finishMove(state.moveWarn.noteId, state.moveWarn.to, state.moveWarn.via)}
         onClose={() => set({ moveWarn: null })}
       />
+      {state.page === 'settings' && state.wsPanel && (
+        <WorkspacePanel
+          workspace={workspace}
+          members={state.members}
+          initial={state.wsPanel}
+          isDesktop={isDesktop}
+          Tip={Tip}
+          onClose={() => set({ wsPanel: null })}
+          onAdd={() => set({ addMember: {} })}
+          onRemove={(m) => set({ removeMember: m, sheet: null })}
+          openSheet={(sh) => set({ sheet: sh })}
+        />
+      )}
+      {state.addMember && (
+        <AddMemberDialog workspace={workspace} folders={state.folders} initial={state.addMember} isMobile={isMobile} onAdd={actions.addMember} onClose={() => set({ addMember: null })} />
+      )}
+      {state.removeMember && (
+        <RemoveMemberDialog person={state.removeMember} onRemove={() => actions.removeMember(state.removeMember.id)} onClose={() => set({ removeMember: null })} />
+      )}
       {state.share && <ShareDialog initial={state.share} onClose={() => set({ share: null })} Tip={Tip} isDesktop={isDesktop} isMobile={isMobile} />}
 
       <Onboarding
