@@ -187,6 +187,15 @@ export const scenarios = [
     ],
   },
   {
+    group: '21. Notifications',
+    items: [
+      { id: 'toast-success', name: 'Success' },
+      { id: 'toast-error', name: 'Error' },
+      { id: 'toast-info', name: 'Info' },
+      { id: 'toast-restored', name: 'Note restored' },
+    ],
+  },
+  {
     // Not in Figma: content and states that test the layout and the behaviour
     group: 'Edge cases',
     items: [

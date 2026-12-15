@@ -197,7 +197,7 @@ const samplePdfUrl = (title) => {
   return URL.createObjectURL(new Blob([pdf], { type: 'application/pdf' }));
 };
 
-export function Editor({ note, noteId, onChange, onTour, onOpenNote, notesIndex, select, styleMenuOpen, initial = {}, isMobile, Tip, cursors, highlight }) {
+export function Editor({ note, noteId, onChange, onTour, onOpenNote, notesIndex, select, styleMenuOpen, initial = {}, isMobile, Tip, cursors, highlight, readOnly, onReadOnly }) {
   const ref = useRef(null);
   const wrapRef = useRef(null);
   const range = useRef(null);
@@ -734,7 +734,9 @@ export function Editor({ note, noteId, onChange, onTour, onOpenNote, notesIndex,
           aria-multiline="true"
           aria-label="Note"
           spellCheck
-          onBeforeInput={() => { history.current.typing = true; }}
+          // 21.2: a view-only note keeps its text; trying to type explains why
+          onBeforeInput={(e) => { if (readOnly) { e.preventDefault(); onReadOnly?.(); return; } history.current.typing = true; }}
+          aria-readonly={readOnly || undefined}
           onBlur={() => setMention(null)}
           onPointerOver={(e) => { const a = e.target.closest?.('.vn-mention'); if (a && e.pointerType === 'mouse') { clearTimeout(cardTimer.current); cardTimer.current = setTimeout(() => showCard(a), 200); } }}
           onPointerOut={(e) => { if (e.target.closest?.('.vn-mention') && e.pointerType === 'mouse') hideCard(); }}

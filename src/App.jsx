@@ -33,6 +33,7 @@ function newNote(lines = [], first = 'p', extra = '') {
 // Section 18 opens the linked due diligence note in Deal notes
 const PITCH = { expanded: ['pitch-prep'], selectedFolder: 'pitch-prep' };
 const NOVATECH = { noteId: 'due-diligence', expanded: ['due-diligence'] };
+const MOVED_NOVATECH = { noteId: 'due-diligence', expanded: ['pitch-prep'], relocated: { note: 'due-diligence', to: 'pitch-prep' } };
 const PRESENCE_NOTE = (() => { const b = dd(LINKED); return { ...b, notes: { 'due-diligence': { ...b.notes['due-diligence'], folder: 'deal-notes' } } }; })();
 // Section 16 opens the note Due diligence - NovaTech in its folder, with the Share pop-up
 const SHARE = { noteId: 'due-diligence', expanded: ['due-diligence'] };
@@ -138,6 +139,11 @@ const STATES = {
   'move-sheet': { ...NOVATECH, move: { noteId: 'due-diligence' } }, // 15.6
   'move-sheet-expanded': { ...NOVATECH, move: { noteId: 'due-diligence', expanded: ['deal-notes'] } }, // 15.7
   'move-warning': { ...NOVATECH, move: { noteId: 'due-diligence' }, moveWarn: { noteId: 'due-diligence', to: 'deal-notes', toName: 'Deal notes', people: moveWarnings['due-diligence>deal-notes'], via: 'auto' } }, // 15.8
+  // 21. Notifications: Due diligence - NovaTech after it was moved to Pitch prep
+  'toast-success': { ...MOVED_NOVATECH, snackbar: 'Note has been moved' }, // 21.0
+  'toast-error': { ...MOVED_NOVATECH, snackbar: { kind: 'error', text: "The note couldn't be saved due to a network issue. Check your connection and try again.", action: { id: 'retry', label: 'Retry' } } }, // 21.1
+  'toast-info': { ...MOVED_NOVATECH, viewOnly: true, snackbar: { kind: 'info', text: 'This note is read-only.', action: { id: 'request-access', label: 'Request access' } } }, // 21.2
+  'toast-restored': { noteId: 'term-sheet', expanded: ['investor-updates', 'subfolder', 'series-a-folder'], snackbar: { kind: 'success', text: 'Note restored to Series A', action: { id: 'view-note', label: 'View note', noteId: 'term-sheet' } } }, // 21.3
   // 17.0 People editing together: the note's collaborators; colours are the Figma badge colours
   'collab-cursors': { noteId: 'series-a', cursors: [
     { name: 'Andrew Miles', color: 'var(--vn-cursor-violet)', after: 'Pro-rata rights for all investors above $250K' },

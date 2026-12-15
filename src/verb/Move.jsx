@@ -12,24 +12,47 @@ export const blockReason = (folder, from) => {
   return null;
 };
 
-// 15.3: "Note has been moved", at the top of the window; it closes on its own after a few seconds or with its close button
-export function Snackbar({ text, onClose }) {
+// 21. Notifications: a toast at the top centre of the note area, 16 px under the top bar, with an optional action and a
+// close button. Success and info close by themselves after 5 seconds (the timer waits while the pointer or the focus is
+// on the toast); an error stays until it is closed or the problem is fixed. toast: a text (success) or
+// { kind: 'success' | 'error' | 'info', text, action: { id, label } }.
+const TOAST_ICON = { success: 'check-circle', error: 'x-circle', info: 'info-circle' };
+export function Snackbar({ text: toast, onClose, onAction }) {
+  const t = typeof toast === 'string' ? { kind: 'success', text: toast } : toast;
+  const [paused, setPaused] = useState(false);
   useEffect(() => {
-    if (!text) return undefined;
-    const t = setTimeout(onClose, 5000);
-    return () => clearTimeout(t);
-  }, [text, onClose]);
+    if (!t || t.kind === 'error' || paused) return undefined;
+    const id = setTimeout(onClose, 5000);
+    return () => clearTimeout(id);
+  }, [t?.text, t?.kind, paused, onClose]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className="vn-snackbar-region" role="status" aria-live="polite">
-      {text && (
-        <div className="vn-snackbar motion-enter-fade">
-          <Icon name="check-circle" size={20} />
-          <span className="vn-snackbar-text">{text}</span>
-          <Button aria-label="Dismiss" className={(s) => cx('vn-snackbar-close', 'motion-feedback-hover', focusRing(s))} onPress={onClose}>
-            <Icon name="close" />
-          </Button>
-        </div>
+    <div className="vn-snackbar-region">
+      <div role="status" aria-live="polite">
+        {t && t.kind !== 'error' && <Toast t={t} onClose={onClose} onAction={onAction} setPaused={setPaused} />}
+      </div>
+      <div role="alert">
+        {t && t.kind === 'error' && <Toast t={t} onClose={onClose} onAction={onAction} setPaused={setPaused} />}
+      </div>
+    </div>
+  );
+}
+function Toast({ t, onClose, onAction, setPaused }) {
+  return (
+    <div
+      className={cx('vn-snackbar', `vn-snackbar--${t.kind}`, 'motion-enter-fade')}
+      onPointerEnter={() => setPaused(true)}
+      onPointerLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+    >
+      <Icon name={TOAST_ICON[t.kind]} size={20} />
+      <span className="vn-snackbar-text">{t.text}</span>
+      {t.action && (
+        <Button className={(s) => cx('vn-snackbar-action', 'motion-feedback-hover', focusRing(s))} onPress={() => onAction?.(t.action)}>{t.action.label}</Button>
       )}
+      <Button aria-label="Dismiss" className={(s) => cx('vn-snackbar-close', 'motion-feedback-hover', focusRing(s))} onPress={onClose}>
+        <Icon name="close" />
+      </Button>
     </div>
   );
 }

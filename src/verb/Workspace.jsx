@@ -740,6 +740,8 @@ function NoteView({ ws }) {
               Tip={Tip}
               cursors={state.cursors}
               highlight={state.changeHighlight}
+              readOnly={!!state.viewOnly}
+              onReadOnly={() => set({ snackbar: { kind: 'info', text: 'This note is read-only.', action: { id: 'request-access', label: 'Request access' } } })}
             />
           )}
       </div>
@@ -934,18 +936,23 @@ export function Workspace({ initial = {} }) {
       const desktop = via === 'drag' || (via === 'auto' && isDesktopNow());
       set(desktop ? { moveWarn: null, snackbar: 'Note has been moved' } : { moveWarn: null, move: null });
     },
-    restoreNote(id) {
+    restoreNote(id, quiet) {
       const note = notesRef.current[id];
       const to = note.from && treeRef.current[note.from] && note.from !== 'trash' ? note.from : 'deal-notes';
       setNotes((n) => ({ ...n, [id]: { ...n[id], folder: to, from: undefined } }));
       set((s) => ({
         special: dropNote(s.special, id),
         folders: mapTree(s.folders, to, (f) => ({ ...f, notes: [id, ...(f.notes || [])] })),
+        // 21.3: the toast names the folder the note went back to
+        ...(quiet ? {} : { snackbar: { kind: 'success', text: `Note restored to ${treeRef.current[to]?.node.name}`, action: { id: 'view-note', label: 'View note', noteId: id } } }),
       }));
     },
     trashAction(key) {
       const trash = stateRef.current.special.find((f) => f.id === 'trash');
-      if (key === 'restore-all') trash.notes.forEach((id) => actions.restoreNote(id));
+      if (key === 'restore-all') {
+        trash.notes.forEach((id) => actions.restoreNote(id, true));
+        if (trash.notes.length) set({ snackbar: { kind: 'success', text: `${trash.notes.length} ${trash.notes.length === 1 ? 'note' : 'notes'} restored` } });
+      }
       if (key === 'empty-trash') {
         set((s) => ({
           special: s.special.map((f) => (f.id === 'trash' ? { ...f, notes: [] } : f)),
@@ -1009,6 +1016,13 @@ export function Workspace({ initial = {} }) {
     return () => document.body.classList.remove('vn-is-dragging');
   }, [state.drag]);
   const closeSnackbar = useCallback(() => set({ snackbar: null }), []);
+  // The actions of the toasts (21): Retry saves the note again (here it works, so the error goes away), Request access asks
+  // the owner (21.2), View note opens the restored note (21.3)
+  const toastAction = useCallback((a) => {
+    if (a.id === 'retry') set({ snackbar: null });
+    if (a.id === 'request-access') set({ snackbar: { kind: 'success', text: 'Access requested from the owner' } });
+    if (a.id === 'view-note') { set({ snackbar: null }); actions.openNote(a.noteId); }
+  }, [actions]);
   const collapsed = isDesktop && state.sidebar === 'collapsed';
   const view = state.folderView && (SPECIAL_COPY[state.folderView] || EMPTY_FOLDER);
 
@@ -1020,6 +1034,8 @@ export function Workspace({ initial = {} }) {
         </div>
       )}
       <div className="vn-main">
+        {/* 21: toasts sit over the note area, so they centre on it rather than on the window */}
+        <Snackbar text={state.snackbar} onClose={closeSnackbar} onAction={toastAction} />
         <TopBar ws={ws} />
         <main className="vn-body">
           {state.noteId && <NoteView ws={ws} />}
@@ -1061,7 +1077,6 @@ export function Workspace({ initial = {} }) {
       {!isDesktop && <Sheet sheet={state.sheet} onClose={() => set({ sheet: null })} />}
       {state.search && <SearchDialog ws={ws} initial={state.search} onClose={() => set({ search: null })} Tip={Tip} />}
       {<DragPreview drag={state.drag && state.drag.lifted !== false ? state.drag : null} />}
-      <Snackbar text={state.snackbar} onClose={closeSnackbar} />
       {!isDesktop && (
         <MoveSheet
           move={state.move}

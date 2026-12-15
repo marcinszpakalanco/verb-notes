@@ -971,6 +971,12 @@
   --vn-snackbar-success-icon: #177335;
   --vn-shadow-snackbar: 0 0 14px #00000014;
   --vn-snackbar-width: 358px;
+  --vn-snackbar-error: #fcd3cf;          /* Snackbar/bg/error */
+  --vn-snackbar-error-border: #ff1f001f;
+  --vn-snackbar-info: #e9eff9;           /* Snackbar/bg/info */
+  --vn-snackbar-info-border: #d4dfff;
+  --vn-snackbar-info-action: #375fc4;
+  --vn-snackbar-info-close: #4d63fd;
   --vn-move-divider: #0000000f;          /* the folder list dividers: 6% */
   --vn-move-warning-width: 560px;
   --vn-move-row: 52px;                   /* a folder in the Move sheet */
@@ -992,12 +998,18 @@ body.vn-is-dragging, body.vn-is-dragging * { cursor: grabbing !important; user-s
 .vn-drag-preview { position: fixed; z-index: 100; display: flex; align-items: center; gap: var(--gap-8); box-sizing: border-box; height: var(--size-32); padding: var(--gap-0) var(--gap-4) var(--gap-0) var(--gap-12); border-radius: var(--radius-control-l); background: var(--vn-drag-preview); column-gap: var(--gap-12); color: var(--vn-text-primary); font-size: var(--type-size-14); line-height: var(--type-line-height-18); letter-spacing: var(--vn-tracking-14); pointer-events: none; }
 .vn-drag-preview .vn-icon:last-child { margin: var(--gap-0) var(--gap-4); }
 
-/* 15.3: the snackbar, centred at the top of the window */
-.vn-snackbar-region { position: fixed; top: var(--gap-40); left: 50%; z-index: 90; transform: translateX(-50%); }
-.vn-snackbar { display: flex; align-items: center; gap: var(--gap-10); box-sizing: border-box; width: min(var(--vn-snackbar-width), calc(100vw - var(--gap-32))); height: var(--size-48); padding: var(--gap-8) var(--gap-8) var(--gap-8) var(--gap-12); border: var(--stroke-default) solid var(--vn-snackbar-success-border); border-radius: var(--radius-control-l); background: var(--vn-snackbar-success); box-shadow: var(--vn-shadow-snackbar); color: var(--vn-text-primary); }
-.vn-snackbar > .vn-icon { flex: none; }
+/* 21. Notifications (and 15.3): the toast, centred over the note area, 16 px under the top bar */
+.vn-main { position: relative; }
+.vn-snackbar-region { position: absolute; top: calc(var(--size-56) + var(--gap-16)); left: 50%; z-index: 90; transform: translateX(-50%); }
+.vn-snackbar { display: flex; align-items: center; box-sizing: border-box; width: min(var(--vn-snackbar-width), calc(100vw - var(--gap-32))); min-height: var(--size-48); padding: var(--gap-8) var(--gap-8) var(--gap-8) var(--gap-12); border-radius: var(--radius-control-l); background: var(--vn-toast-bg); box-shadow: inset 0 0 0 var(--stroke-default) var(--vn-toast-border), var(--vn-shadow-snackbar); /* the stroke is inside, as in Figma */ color: var(--vn-text-primary); }
+.vn-snackbar--success { --vn-toast-bg: var(--vn-snackbar-success); --vn-toast-border: var(--vn-snackbar-success-border); --vn-toast-accent: var(--vn-snackbar-success-icon); --vn-toast-close: var(--vn-snackbar-success-icon); }
+.vn-snackbar--error { --vn-toast-bg: var(--vn-snackbar-error); --vn-toast-border: var(--vn-snackbar-error-border); --vn-toast-accent: var(--vn-text-critical); --vn-toast-close: var(--vn-text-critical); }
+.vn-snackbar--info { --vn-toast-bg: var(--vn-snackbar-info); --vn-toast-border: var(--vn-snackbar-info-border); --vn-toast-accent: var(--vn-snackbar-info-action); --vn-toast-close: var(--vn-snackbar-info-close); }
+.vn-snackbar > .vn-icon { flex: none; margin-right: var(--gap-10); }
 .vn-snackbar-text { flex: 1; min-width: 0; padding-right: var(--gap-8); font-size: var(--vn-type-13); line-height: var(--vn-line-16); letter-spacing: var(--vn-tracking-12); }
-.vn-snackbar-close { display: flex; align-items: center; justify-content: center; flex: none; width: var(--size-32); height: var(--size-32); padding: var(--gap-0); border: none; border-radius: var(--radius-control-full); background: transparent; color: var(--vn-snackbar-success-icon); cursor: pointer; }
+.vn-snackbar-action { flex: none; height: var(--size-32); padding: var(--gap-0) var(--gap-8); border: none; border-radius: var(--radius-control-l); background: transparent; color: var(--vn-toast-accent); font: inherit; font-size: var(--vn-type-13); line-height: var(--vn-line-16); letter-spacing: var(--vn-tracking-12); cursor: pointer; }
+.vn-snackbar-action[data-hovered] { background: var(--vn-opacity-04); }
+.vn-snackbar-close { display: flex; align-items: center; justify-content: center; flex: none; width: var(--size-32); height: var(--size-32); padding: var(--gap-0); border: none; border-radius: var(--radius-control-full); background: transparent; color: var(--vn-toast-close); cursor: pointer; }
 .vn-snackbar-close[data-hovered] { background: var(--vn-opacity-04); }
 
 /* 15.6, 15.7: the Move sheet */
