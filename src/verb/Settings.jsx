@@ -224,7 +224,7 @@ export function RemoveMemberDialog({ person, onRemove, onClose }) {
             <Heading slot="title" className="vn-dialog-title">{`Remove ${person.email}?`}</Heading>
             <Button className={(s) => cx('vn-icon-button', 'vn-icon-button--40', 'vn-icon-button--square', 'motion-feedback-hover', focusRing(s))} aria-label="Close" onPress={onClose}><Icon name="close" /></Button>
           </div>
-          <p className="vn-confirm-text">They won't be able to sign in to Startups. You can add them again anytime.</p>
+          <p className="vn-confirm-text">He won't be able to sign in to Startups. You can add him again later.</p>
           <div className="vn-confirm-bottom">
             <Button className={(s) => cx('vn-button-danger', 'motion-feedback-hover', focusRing(s))} onPress={onRemove}>Remove</Button>
           </div>
@@ -282,7 +282,7 @@ export function AddMemberDialog({ workspace, folders, initial = {}, onAdd, onClo
     body = (
       <>
         <div className="vn-dialog-top vn-dialog-top--link">
-          <Heading slot="title" className="vn-dialog-title">{`Add someone to ${workspace.name}`}</Heading>
+          <Heading slot="title" className="vn-dialog-title">{`Add to ${workspace.name}`}</Heading>
           <Button className={(s) => cx('vn-icon-button', 'vn-icon-button--40', 'vn-icon-button--square', 'motion-feedback-hover', focusRing(s))} aria-label="Close" onPress={onClose}><Icon name="close" /></Button>
         </div>
         <form className="vn-add-form" onSubmit={(e) => { e.preventDefault(); submit(); }}>
@@ -312,7 +312,7 @@ export function AddMemberDialog({ workspace, folders, initial = {}, onAdd, onClo
             </Popover>
           </ComboBox>
           <RoleSelect label="Workspace role" value={role} onChange={setRole} options={['Member', 'Moderator']} placeholderLook={!isEmail(email)} />
-          <p className="vn-add-help" id="vn-add-help">Pick the folders this person can open, with everything inside.</p>
+          <p className="vn-add-help" id="vn-add-help">Pick the folders this person can open.</p>
           <ul className="vn-add-tree" aria-describedby="vn-add-help">
             {rows.map(({ f, depth }) => {
               const inc = included(f.id);
@@ -349,7 +349,7 @@ export function AddMemberDialog({ workspace, folders, initial = {}, onAdd, onClo
         {step === 'added'
           ? (
             <>
-              <p className="vn-confirm-text">{`${cap(firstName)} can now sign in with Google. Send them the sign-in link.`}</p>
+              <p className="vn-confirm-text">{`${cap(firstName)} can now sign in with Google. Send him the sign-in link.`}</p>
               <div className="vn-add-row vn-add-row--link">
                 <span className="vn-add-label">Sign-in link</span>
                 <span className="vn-add-field vn-add-link">
@@ -371,7 +371,7 @@ export function AddMemberDialog({ workspace, folders, initial = {}, onAdd, onClo
   return (
     <ModalOverlay isOpen onOpenChange={(o) => !o && onClose()} isDismissable className="vn-scrim vn-scrim--dialog motion-enter-scrim motion-exit-scrim">
       <Modal className={cx('vn-dialog', 'vn-add', step !== 'form' && 'is-done', 'motion-enter-dialog', 'motion-exit-dialog')}>
-        <Dialog className="vn-add-inner" aria-label={step === 'form' ? `Add someone to ${workspace.name}` : `Added to ${workspace.name}`}>{body}</Dialog>
+        <Dialog className="vn-add-inner" aria-label={step === 'form' ? `Add to ${workspace.name}` : `Added to ${workspace.name}`}>{body}</Dialog>
       </Modal>
     </ModalOverlay>
   );
