@@ -171,7 +171,7 @@ const STATES = {
     { name: 'Tom Reed', color: 'var(--vn-cursor-pumpkin)', after: 'partial release at milestones' },
   ] },
   // 19. Edit history
-  'history-details': { ...sampleNote(['Sample header', WRITING], 'h2'), detailsOpen: true }, // 19.0
+  'history-details': { ...sampleNote(['Sample header', WRITING, 'Please review']), select: 'end', detailsOpen: true }, // 19.0
   'history-activity': { ...sampleNote(['Sample header', WRITING], 'h2'), activity: {} }, // 19.2
   'history-highlight': { ...sampleNote(['Sample header', WRITING], 'h2'), activity: { highlight: 'May 4-0', picked: true }, changeHighlight: 'albert' }, // 19.3: Albert's entry on May 4; on mobile the note with the highlight
   'presence-card': { ...sampleNote(['Sample header', WRITING, 'Please review']), presence: 'five', presenceUi: { card: 'Jerome Bell' } }, // 18.2

@@ -363,7 +363,7 @@ export function AddMemberDialog({ workspace, folders, initial = {}, onAdd, onClo
           )
           : <p className="vn-confirm-text">{`${added.name} can open ${workspace.name} now. No sign-in link needed.`}</p>}
         <div className="vn-confirm-bottom">
-          <Button className={(s) => cx('vn-button-primary', 'motion-feedback-hover', focusRing(s))} onPress={onClose} autoFocus>Done</Button>
+          <Button className={(s) => cx('vn-button-primary', 'motion-feedback-hover', focusRing(s))} onPress={onClose} autoFocus={step !== initial.step /* a scenario opened at this step shows no focus ring (23.6, 23.7) */}>Done</Button>
         </div>
       </>
     );

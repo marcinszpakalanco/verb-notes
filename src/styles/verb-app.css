@@ -691,6 +691,7 @@
 /* ---------- 10. Tables ---------- */
 .vn-editor-wrap { position: relative; }
 .vn-editor .vn-table-wrap { max-width: 100%; overflow-x: auto; outline: none; }
+.vn-editor > .vn-table-wrap { margin-block: calc(var(--gap-2) * -1); } /* 16 above and below a table, not the 18 between paragraphs (Figma 10.1 to 10.4) */
 .vn-editor .vn-table-wrap:focus-visible { outline: 2px solid var(--vn-text-primary); outline-offset: 2px; }
 .vn-editor .vn-table { width: max(100%, var(--vn-table-width)); max-width: none; border-collapse: collapse; table-layout: fixed; border: var(--stroke-default) solid var(--vn-check-border); }
 .vn-editor .vn-table td { height: var(--size-36); padding: var(--gap-6) var(--gap-12); border: var(--stroke-default) solid var(--vn-check-border); color: var(--vn-text-tertiary); font-size: var(--type-size-14); line-height: var(--type-line-height-18); letter-spacing: var(--vn-tracking-14); vertical-align: top; overflow-wrap: anywhere; }
@@ -1192,6 +1193,7 @@ body.vn-is-dragging, body.vn-is-dragging * { cursor: grabbing !important; user-s
 .vn-settings-signout svg { width: var(--size-16); height: var(--size-16); fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
 /* Figma puts the 728 column at x 480 on 1440: 4 px right of the centre of the note area */
 @media (min-width: 1024px) { .vn-settings { padding-left: var(--gap-28, 28px); } }
+@media (min-width: 768px) and (max-width: 1023px) { .vn-settings { padding-top: var(--gap-32); } } /* tablet: Full name at 246, 8 lower than on desktop (22.0.a, 23.0.a) */
 @media (max-width: 767px) {
   .vn-settings { padding: var(--gap-20) var(--gap-20) var(--gap-40); }
   .vn-settings-column { gap: var(--gap-40); }
@@ -1219,7 +1221,7 @@ body.vn-is-dragging, body.vn-is-dragging * { cursor: grabbing !important; user-s
 .vn-details-table dt { flex: none; width: 92px; color: var(--vn-text-tertiary); font-size: var(--type-size-14); line-height: var(--type-line-height-18); }
 .vn-details-table dd { display: flex; align-items: center; gap: var(--gap-6); margin: var(--gap-0); color: var(--vn-text-primary); font-size: var(--type-size-14); line-height: var(--type-line-height-18); }
 .vn-members-scroll { overflow-x: auto; border-radius: var(--radius-control-s, 6px); outline: none; }
-.vn-members { width: var(--vn-members-width); border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: var(--type-size-14); line-height: var(--type-line-height-18); }
+.vn-members { width: var(--vn-members-width); border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: var(--type-size-14); line-height: var(--type-line-height-18); letter-spacing: var(--vn-tracking-14); }
 .vn-members :is(th, td) { box-sizing: border-box; }
 .vn-members th { height: var(--size-36, 36px); padding: var(--gap-0) var(--gap-12); background: var(--vn-zebra); color: var(--vn-text-secondary); font-weight: var(--type-weight-regular); text-align: left; }
 .vn-members th:first-child { width: 179px; padding-left: var(--gap-20); border-radius: 6px 0 0 6px; }
@@ -1228,8 +1230,9 @@ body.vn-is-dragging, body.vn-is-dragging * { cursor: grabbing !important; user-s
 .vn-members th:last-child { width: 108px; border-radius: 0 6px 6px 0; }
 .vn-members td { position: relative; height: var(--size-36, 36px); padding: var(--gap-0) var(--gap-12); border-bottom: var(--stroke-default) solid var(--vn-move-divider); color: var(--vn-text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vn-members td:first-child { padding-left: var(--gap-20); }
+.vn-members td:nth-child(2) { padding-right: var(--gap-10); } /* Chrome sets Inter about 1.5 px wider than Figma: the longest email (199 in Figma) still fits its 223 column */
 .vn-members tr:hover td, .vn-members tr.is-active td { background: var(--vn-zebra); }
-.vn-members-person { display: inline-flex; align-items: center; gap: var(--gap-6); }
+.vn-members-person { display: inline-flex; align-items: center; gap: var(--gap-4); } /* 23.1: avatar 4 from the name */
 .vn-members-email { color: var(--vn-primary); text-decoration: none; }
 .vn-members-email:hover { text-decoration: underline; }
 .vn-members-more { position: absolute; top: 2px; right: var(--gap-4); display: none; align-items: center; justify-content: center; width: var(--size-32); height: var(--size-32); border: none; border-radius: var(--radius-control-s, 6px); background: var(--vn-row-more); cursor: pointer; }
