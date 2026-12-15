@@ -151,6 +151,12 @@ export const scenarios = [
     ],
   },
   {
+    group: '17. Collaboration',
+    items: [
+      { id: 'collab-cursors', name: 'People editing together' },
+    ],
+  },
+  {
     group: '18. Presence',
     items: [
       { id: 'presence-many', name: 'Many viewers' },

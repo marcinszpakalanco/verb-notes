@@ -947,3 +947,15 @@
 @media (max-width: 1023px) {
   .vn-avatar-counter { width: var(--size-24); height: var(--size-24); font-size: var(--type-size-14); line-height: var(--type-line-height-18); letter-spacing: var(--vn-tracking-14); }
 }
+
+/* ── 17. People editing together ─────────────────────────── */
+:root {
+  --vn-cursor-violet: #7c3aed;     /* Badges/strong/bg/violet */
+  --vn-cursor-turquoise: #00b8b2;  /* Accent/Turquoise-60 */
+  --vn-cursor-pumpkin: #ff7b01;    /* Accent/Pumpkin-60 */
+}
+.vn-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.vn-remote-cursors { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.vn-remote-cursor { position: absolute; display: flex; flex-direction: column; align-items: flex-start; gap: var(--gap-2); }
+.vn-remote-caret { display: block; width: var(--size-2, 2px); height: var(--vn-cursor-height, 18px); background: var(--vn-cursor-color); }
+.vn-remote-name { height: var(--size-16); padding: 0 var(--gap-6); border-radius: var(--radius-control-s, 4px); background: var(--vn-cursor-color); color: #ffffff; font-family: Inter, sans-serif; font-size: 10px; line-height: 16px; letter-spacing: -0.3px; white-space: nowrap; }

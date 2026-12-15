@@ -3,6 +3,7 @@ import { Button, Menu, MenuItem, MenuTrigger, Popover, Separator } from 'react-a
 import { Icon } from './icons.jsx';
 import { LinkBar, LinkDialog } from './LinkTools.jsx';
 import { MentionList, PersonCard } from './Mentions.jsx';
+import { RemoteCursors } from './RemoteCursors.jsx';
 import { me, people } from './data.js';
 import { checkItem, esc, htmlToMarkdown, linkHtml, markdownTitle, markdownToHtml, mentionHtml, noteToHtml, noteToMarkdown, tableHtml } from './rich.js';
 
@@ -195,7 +196,7 @@ const samplePdfUrl = (title) => {
   return URL.createObjectURL(new Blob([pdf], { type: 'application/pdf' }));
 };
 
-export function Editor({ note, noteId, onChange, onTour, onOpenNote, notesIndex, select, styleMenuOpen, initial = {}, isMobile, Tip }) {
+export function Editor({ note, noteId, onChange, onTour, onOpenNote, notesIndex, select, styleMenuOpen, initial = {}, isMobile, Tip, cursors }) {
   const ref = useRef(null);
   const wrapRef = useRef(null);
   const range = useRef(null);
@@ -785,6 +786,7 @@ export function Editor({ note, noteId, onChange, onTour, onOpenNote, notesIndex,
           />
         )}
         <TableHandles wrapRef={wrapRef} cell={cell} onAction={tableAction} initialMenu={initial.tableMenu} key={cell ? 'cell' : 'none'} />
+        <RemoteCursors cursors={cursors} wrapRef={wrapRef} />
       </div>
       <div className="vn-editor-toolbar" role="toolbar" aria-label="Text formatting">
         <MenuTrigger defaultOpen={styleMenuOpen}>

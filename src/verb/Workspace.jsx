@@ -611,6 +611,7 @@ function NoteView({ ws }) {
               notesIndex={notesIndex}
               onOpenNote={(id) => notes[id] && actions.openNote(id)}
               Tip={Tip}
+              cursors={state.cursors}
             />
           )}
       </div>

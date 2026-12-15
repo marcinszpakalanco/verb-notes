@@ -125,6 +125,12 @@ const STATES = {
   // 18. Presence: 12 people in the note (18.0, 18.1) and 5 (18.2)
   'presence-many': { ...PRESENCE_NOTE, presence: 'many', presenceUi: { counterTip: true } }, // 18.0
   'presence-list': { ...PRESENCE_NOTE, presence: 'many', presenceUi: { list: true } }, // 18.1
+  // 17.0 People editing together: colours are the Figma badge colours
+  'collab-cursors': { noteId: 'series-a', cursors: [
+    { name: 'Adam Blazy', color: 'var(--vn-cursor-violet)', after: 'Pro-rata rights for all investors above $250K' },
+    { name: 'Lukasz Nosek', color: 'var(--vn-cursor-turquoise)', after: 'Anti-dilution' },
+    { name: 'Marcin Szpak', color: 'var(--vn-cursor-pumpkin)', after: 'partial release at milestones' },
+  ] },
   'presence-card': { ...newNote(['Sample header', WRITING, 'Please review']), presence: 'five', presenceUi: { card: 'Jerome Bell' } }, // 18.2
   'edge-all-styles': { noteId: 'edge-styles', addTo: { folder: 'templates', note: 'edge-styles' } },
   'edge-long-note': { noteId: 'edge-long-note', addTo: { folder: 'deal-fintech', note: 'edge-long-note' } },
