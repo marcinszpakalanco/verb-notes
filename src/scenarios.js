@@ -133,6 +133,20 @@ export const scenarios = [
     ],
   },
   {
+    group: '15. Moving notes',
+    items: [
+      { id: 'move-hover', name: 'Hover on a note' },
+      { id: 'move-grab', name: 'Grab' },
+      { id: 'move-over', name: 'Dragging over a folder' },
+      { id: 'move-done', name: 'Note moved' },
+      { id: 'move-over-view-only', name: 'Dragging over a view-only folder' },
+      { id: 'move-actions', name: 'Move on touch: actions sheet' },
+      { id: 'move-sheet', name: 'Move on touch: select a folder' },
+      { id: 'move-sheet-expanded', name: 'Move on touch: Deal notes expanded' },
+      { id: 'move-warning', name: 'Move: access change warning' },
+    ],
+  },
+  {
     group: '16. Sharing',
     items: [
       { id: 'share-owner', name: 'Share page: owner' },

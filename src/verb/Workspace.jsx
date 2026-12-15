@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Button, Dialog, Keyboard, Menu, MenuItem, MenuTrigger, Modal, ModalOverlay, OverlayArrow, Popover, Separator,
   Tooltip, TooltipTrigger,
@@ -10,8 +10,9 @@ import { Editor } from './Editor.jsx';
 import { SearchDialog } from './Search.jsx';
 import { ShareDialog } from './Share.jsx';
 import { Presence } from './Presence.jsx';
+import { DragPreview, MoveSheet, MoveWarning, Snackbar } from './Move.jsx';
 import {
-  NOTE_DATE, SPECIAL_COPY, edgeNotes, folders as FOLDERS, me, moreFolders, notes as NOTES, recentNotes, specialFolders, workspaces,
+  NOTE_DATE, SPECIAL_COPY, edgeNotes, folders as FOLDERS, me, moreFolders, moveWarnings, notes as NOTES, recentNotes, specialFolders, workspaces,
 } from './data.js';
 
 const cx = (...a) => a.filter(Boolean).join(' ');
@@ -149,6 +150,21 @@ const NOTE_ACTIONS = [
   { id: 'archive', label: 'Archive', icon: 'archive' },
   { id: 'delete', label: 'Delete', icon: 'trash', danger: true },
 ];
+// Notes on touch: Move opens the folder picker (15.6), as there is no drag and drop
+const NOTE_ACTIONS_TOUCH = [
+  { id: 'rename', label: 'Rename', icon: 'edit' },
+  { id: 'move', label: 'Move', icon: 'sheet-move' },
+  { id: 'archive', label: 'Archive', icon: 'archive' },
+  { id: 'delete', label: 'Delete', icon: 'trash', danger: true },
+];
+// The actions sheet of an open note on touch (15.5)
+const OPEN_NOTE_ACTIONS = [
+  { id: 'share', label: 'Share', icon: 'sheet-share' },
+  { id: 'move', label: 'Move', icon: 'sheet-move' },
+  { id: 'export', label: 'Export', icon: 'sheet-export' },
+  { id: 'archive', label: 'Archive', icon: 'sheet-archive' },
+  { id: 'delete', label: 'Delete', icon: 'sheet-delete', danger: true },
+];
 // The Trash row (5.1)
 const TRASH_ACTIONS = [
   { id: 'empty-trash', label: 'Empty trash', icon: 'trash', danger: true },
@@ -242,9 +258,9 @@ function NameField({ initial = '', depth = 0, icon = 'folder', label = 'Folder n
 }
 
 // One row of the expanded sidebar ("list: item", navigation text): 32 tall, icon 16, label 14
-function NavRow({ icon, label, count, depth = 0, selected, onPress, menu, expanded, quiet }) {
+function NavRow({ icon, label, count, depth = 0, selected, onPress, menu, expanded, quiet, className, rowProps }) {
   return (
-    <div className={cx('vn-row', selected && 'is-selected', menu && 'has-menu', quiet && 'is-quiet')} style={{ '--depth': depth }}>
+    <div className={cx('vn-row', selected && 'is-selected', menu && 'has-menu', quiet && 'is-quiet', className)} style={{ '--depth': depth }} {...rowProps}>
       <Button
         className={(s) => cx('vn-row-button', 'motion-feedback-hover', focusRing(s))}
         onPress={onPress}
@@ -269,6 +285,56 @@ function indexTree(folders, special) {
   return map;
 }
 
+// Drag and drop of a note in the folder tree, desktop only (15.0 to 15.4). The drag starts after the pointer moves 4 px,
+// so a click still opens the note. Folders the person can only view are disabled for the whole drag; dropping on one,
+// or anywhere else, does nothing and the note stays where it was. Esc cancels.
+function useNoteDrag(ws) {
+  const { set, actions, stateRef } = ws;
+  const pending = useRef(null);
+  const dropped = useRef(0);
+  useEffect(() => () => pending.current?.stop(), []);
+  return {
+    justDropped: () => Date.now() - dropped.current < 300,
+    start(e, id, note) {
+      if (e.button !== 0 || e.pointerType !== 'mouse' || e.target.closest('.vn-row-more')) return;
+      const row = e.currentTarget.getBoundingClientRect();
+      const x0 = e.clientX;
+      const y0 = e.clientY;
+      let lifted = false;
+      const target = (x, y) => {
+        const el = document.elementFromPoint(x, y)?.closest('[data-drop-folder]');
+        if (!el) return null;
+        const fid = el.getAttribute('data-drop-folder');
+        return el.getAttribute('data-view-only') || fid === note.folder ? null : fid;
+      };
+      const move = (ev) => {
+        if (!lifted && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 4) return;
+        lifted = true;
+        set({ drag: { noteId: id, title: note.title, x: ev.clientX, y: ev.clientY, dx: x0 - row.left, dy: y0 - row.top, w: row.width, over: target(ev.clientX, ev.clientY) } });
+      };
+      const stop = () => {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('keydown', key, true);
+        pending.current = null;
+      };
+      const up = (ev) => {
+        stop();
+        if (!lifted) return;
+        dropped.current = Date.now();
+        const over = target(ev.clientX, ev.clientY);
+        set({ drag: null });
+        if (over) actions.requestMove(id, over, 'drag');
+      };
+      const key = (ev) => { if (ev.key === 'Escape' && lifted) { ev.stopPropagation(); stop(); set({ drag: null }); } };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+      window.addEventListener('keydown', key, true);
+      pending.current = { stop };
+    },
+  };
+}
+
 function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
   const { state, set, actions, isDesktop, tree, notes } = ws;
   const [foldersHover, setFoldersHover] = useState(false);
@@ -279,6 +345,7 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
   // With a note open only the note is highlighted, never its folder (6.0, 6.2); a folder is highlighted only when it is
   // what the main area shows
   const isSelectedFolder = (id) => !openNote && state.selectedFolder === id;
+  const drag = useNoteDrag(ws);
 
   // The tree scrolls and fades out at its bottom edge when it is longer than the space (5.5)
   useEffect(() => {
@@ -304,6 +371,9 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
       return <NameField key={id} depth={depth} icon="file" label="Note name" initial={note.title} onSave={(n) => actions.renameNote(id, n)} onCancel={() => set({ renamingNote: null })} />;
     }
     const inTrash = note.folder === 'trash';
+    // Notes in regular folders can be dragged to another folder on desktop (15.0 to 15.4)
+    const draggable = isDesktop && !inTrash && tree[note.folder] && !tree[note.folder].path[0].icon && !tree[note.folder].node.virtual;
+    const dragged = state.drag?.noteId === id;
     return (
       <NavRow
         key={id}
@@ -311,15 +381,19 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
         label={note.title}
         depth={depth}
         selected={state.noteId === id}
-        onPress={() => actions.openNote(id, { fromTree: true })}
-        menu={inTrash ? null : menuFor({ id, name: note.title }, NOTE_ACTIONS, actions.noteAction, state.noteMenu === id)}
+        className={cx(draggable && 'is-draggable', dragged && (state.drag.lifted === false ? 'is-hovered' : 'is-drag-source'), state.force === `note:${id}` && 'is-hovered')}
+        // Capture phase: the row's Button stops pointerdown from bubbling
+        rowProps={draggable ? { onPointerDownCapture: (e) => drag.start(e, id, note) } : undefined}
+        onPress={() => { if (drag.justDropped()) return; actions.openNote(id, { fromTree: true }); }}
+        menu={inTrash ? null : menuFor({ id, name: note.title }, isDesktop ? NOTE_ACTIONS : NOTE_ACTIONS_TOUCH, actions.noteAction, state.noteMenu === id)}
       />
     );
   };
 
   // A folder or special folder and, when it is open, its subfolders, its notes and a name field
-  const nodeRows = (f, depth, special) => {
+  const nodeRows = (f, depth, special, inViewOnly = false) => {
     const isOpen = state.expanded.includes(f.id);
+    const viewOnly = inViewOnly || !!f.viewOnly;
     const rows = [];
     if (state.renaming === f.id) {
       rows.push(<NameField key={f.id} depth={depth} initial={f.name} onSave={(n) => actions.renameFolder(f.id, n)} onCancel={() => set({ renaming: null })} />);
@@ -340,11 +414,13 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
           expanded={special || hasContent ? isOpen : undefined}
           onPress={() => actions.pressFolder(f, special)}
           menu={menu}
+          className={cx(state.drag && viewOnly && 'is-drag-disabled', state.drag?.over === f.id && 'is-drop-target')}
+          rowProps={!special && !f.virtual ? { 'data-drop-folder': f.id, 'data-view-only': viewOnly ? 'true' : undefined } : undefined}
         />,
       );
     }
     if (isOpen) {
-      (f.children || []).forEach((c) => rows.push(...nodeRows(c, depth + 1, false)));
+      (f.children || []).forEach((c) => rows.push(...nodeRows(c, depth + 1, false, viewOnly)));
       const list = f.virtual ? allNotes(state.folders) : f.notes || [];
       // Every note is listed; a long list scrolls under the fade (5.5, 5.6), there is no View more
       list.forEach((id) => rows.push(noteRow(id, depth + 1)));
@@ -657,11 +733,17 @@ export function Workspace({ initial = {} }) {
   const isDesktop = useMedia('(min-width: 1024px)');
   const isMobile = useMedia('(max-width: 767px)');
   const { notes: extraNotes, ...rest } = initial;
-  const [notes, setNotes] = useState(() => ({ ...NOTES, ...edgeNotes, ...extraNotes }));
+  const [notes, setNotes] = useState(() => {
+    const all = { ...NOTES, ...edgeNotes, ...extraNotes };
+    const r = initial.relocated;
+    return r ? { ...all, [r.note]: { ...all[r.note], folder: r.to } } : all;
+  });
   const [state, setState] = useState(() => {
     let folders = rest.longTree ? [...FOLDERS, ...moreFolders] : FOLDERS;
     // addTo: a scenario's extra note goes into its folder, { folder: id, note: id }
     if (rest.addTo) folders = mapTree(folders, rest.addTo.folder, (f) => ({ ...f, notes: [rest.addTo.note, ...(f.notes || [])] }));
+    // relocated: a scenario that starts after a move, { note: id, to: folder id } (15.3)
+    if (rest.relocated) folders = mapTree(dropNote(folders, rest.relocated.note), rest.relocated.to, (f) => ({ ...f, notes: [rest.relocated.note, ...(f.notes || [])] }));
     // A new workspace: no notes, no folders but All
     if (rest.emptyWorkspace) folders = [FOLDERS[0]];
     const special = specialFolders.map((s) => ({ ...s, ...(rest.emptySpecial?.includes(s.id) || rest.emptyWorkspace ? { notes: [], children: [] } : {}) }));
@@ -782,6 +864,24 @@ export function Workspace({ initial = {} }) {
         special: dropNote(s.special, id).map((f) => (f.id === to ? { ...f, notes: [id, ...(f.notes || [])] } : f)),
       }));
     },
+    // Moves a note to another regular folder (15.3, 15.6)
+    relocateNote(id, to) {
+      setNotes((n) => ({ ...n, [id]: { ...n[id], folder: to } }));
+      set((s) => ({ folders: mapTree(dropNote(s.folders, id), to, (f) => ({ ...f, notes: [id, ...(f.notes || [])] })) }));
+    },
+    // A drop (desktop) or a pick in the Move sheet (touch). A move that changes who can open the note asks first (15.8).
+    requestMove(id, to, via) {
+      const from = notesRef.current[id].folder;
+      const people = moveWarnings[`${from}>${to}`];
+      if (people) { set({ moveWarn: { noteId: id, to, toName: treeRef.current[to]?.node.name, people, via } }); return; }
+      actions.finishMove(id, to, via);
+    },
+    finishMove(id, to, via) {
+      actions.relocateNote(id, to);
+      // Desktop confirms with a snackbar; the Move sheet just closes, as in Apple Notes (15.6)
+      const desktop = via === 'drag' || (via === 'auto' && isDesktopNow());
+      set(desktop ? { moveWarn: null, snackbar: 'Note has been moved' } : { moveWarn: null, move: null });
+    },
     restoreNote(id) {
       const note = notesRef.current[id];
       const to = note.from && treeRef.current[note.from] && note.from !== 'trash' ? note.from : 'deal-notes';
@@ -803,6 +903,8 @@ export function Workspace({ initial = {} }) {
     },
     noteAction(key, note) {
       if (key === 'rename') set({ renamingNote: note.id });
+      if (key === 'move') set({ move: { noteId: note.id } });
+      if (key === 'share') set({ share: {} });
       if (key === 'archive') actions.moveNote(note.id, 'archive');
       if (key === 'delete') actions.moveNote(note.id, 'trash');
     },
@@ -829,6 +931,10 @@ export function Workspace({ initial = {} }) {
       if (f) set({ sheet: { label: `${f.name} actions`, items: FOLDER_ACTIONS, onAction: (key) => actions.folderAction(key, f) } });
     }
     if (kind === 'trash') set({ sheet: { label: 'Trash actions', items: TRASH_ACTIONS, onAction: actions.trashAction } });
+    if (kind === 'note') {
+      const n = notes[id];
+      if (n) set({ sheet: { label: `${n.title} actions`, items: OPEN_NOTE_ACTIONS, onAction: (key) => actions.noteAction(key, { id, name: n.title }) } });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -843,7 +949,14 @@ export function Workspace({ initial = {} }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [actions]);
 
-  const ws = { state, set, actions, notes, tree, workspace, isDesktop, isMobile };
+  const ws = { state, set, actions, notes, tree, workspace, isDesktop, isMobile, stateRef };
+
+  // While a note is dragged the pointer is a closed hand everywhere and text is not selected
+  useEffect(() => {
+    document.body.classList.toggle('vn-is-dragging', !!state.drag && state.drag.lifted !== false);
+    return () => document.body.classList.remove('vn-is-dragging');
+  }, [state.drag]);
+  const closeSnackbar = useCallback(() => set({ snackbar: null }), []);
   const collapsed = isDesktop && state.sidebar === 'collapsed';
   const view = state.folderView && (SPECIAL_COPY[state.folderView] || EMPTY_FOLDER);
 
@@ -884,6 +997,22 @@ export function Workspace({ initial = {} }) {
       )}
       {!isDesktop && <Sheet sheet={state.sheet} onClose={() => set({ sheet: null })} />}
       {state.search && <SearchDialog ws={ws} initial={state.search} onClose={() => set({ search: null })} Tip={Tip} />}
+      {isDesktop && <DragPreview drag={state.drag && state.drag.lifted !== false ? state.drag : null} />}
+      <Snackbar text={state.snackbar} onClose={closeSnackbar} />
+      {!isDesktop && (
+        <MoveSheet
+          move={state.move}
+          note={state.move && notes[state.move.noteId]}
+          folders={state.folders}
+          onPick={(f) => actions.requestMove(state.move.noteId, f.id, 'sheet')}
+          onClose={() => set({ move: null })}
+        />
+      )}
+      <MoveWarning
+        warning={state.moveWarn && { to: state.moveWarn.toName, people: state.moveWarn.people }}
+        onMove={() => actions.finishMove(state.moveWarn.noteId, state.moveWarn.to, state.moveWarn.via)}
+        onClose={() => set({ moveWarn: null })}
+      />
       {state.share && <ShareDialog initial={state.share} onClose={() => set({ share: null })} Tip={Tip} isDesktop={isDesktop} isMobile={isMobile} />}
 
       <Onboarding

@@ -58,7 +58,7 @@ export function Presence({ set: setName, initial = {}, Tip, isDesktop }) {
   const counter = (
     <Button
       className={(s) => cx('vn-avatar-counter', focusRing(s))}
-      aria-label={`${label}, show everyone`}
+      aria-label={`+${total - shown.length}, ${label}, show everyone`}
       onPress={() => setListOpen(true)}
     >
       +{total - shown.length}
@@ -107,7 +107,8 @@ export function Presence({ set: setName, initial = {}, Tip, isDesktop }) {
       >
         <Dialog className="vn-viewers-inner" aria-label={label}>
           <p className="vn-viewers-head">{label}</p>
-          <ul className="vn-viewers-list">
+          {/* The list scrolls past 8 people, so it takes focus to scroll with the keyboard */}
+          <ul className="vn-viewers-list" tabIndex={0} aria-label="People here now">
             {people.map((p) => (
               <li key={p.name} className="vn-viewers-row">
                 <Face person={p} size={24} />

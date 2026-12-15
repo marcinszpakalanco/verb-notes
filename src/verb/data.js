@@ -248,7 +248,7 @@ export const folders = [
     notes: ['pricing', ...N('idea', 'product-ideas', 'product', ['AI summaries for long notes', 'Shared folders v2', 'Weekly digest email', 'Template gallery', 'Offline mode', 'Slack import'])],
   },
   {
-    id: 'team', name: 'Team',
+    id: 'team', name: 'Team', viewOnly: true, // the person can only view it (15.1)
     children: [
       { id: 'team-1on1', name: '1:1s', notes: N('oneonone', 'team-1on1', 'team', ['1:1 - Sarah', '1:1 - James', '1:1 - Sofia', '1:1 - Mia', '1:1 - Ethan', '1:1 - Andrew', '1:1 - Lena', '1:1 - Tom', '1:1 - Omar', '1:1 - Kasia']) },
       { id: 'team-hiring', name: 'Hiring', notes: N('hiring', 'team-hiring', 'team', ['VP Engineering - scorecard', 'Analyst role - job post', 'Interview loop - platform', 'Candidate debrief - Priya', 'Candidate debrief - Marco', 'Comp bands 2027', 'Referral bonus policy', 'Onboarding checklist - analysts']) },
@@ -257,7 +257,7 @@ export const folders = [
     notes: N('team', 'team', 'team', ['Team OKRs Q3', 'Weekly team sync', 'Holiday calendar', 'Tools we use', 'Remote work guidelines', 'Learning budget', 'Team health survey', 'Promotion criteria']),
   },
   {
-    id: 'legal', name: 'Legal & compliance',
+    id: 'legal', name: 'Legal & compliance', viewOnly: true,
     children: [
       { id: 'legal-contracts', name: 'Contracts', notes: N('contract', 'legal-contracts', 'legal', ['NDA - standard terms', 'SAFE - post-money notes', 'Side letter - Northvale', 'MFN clauses explained', 'Pro-rata rights tracker', 'Board consent - template', 'Option grant process', 'Convertible note terms', 'Data processing agreement', 'Vendor contract - cloud', 'Advisor agreement', 'Employment contract - EU']) },
       { id: 'legal-compliance', name: 'Compliance', notes: N('compliance', 'legal-compliance', 'legal', ['GDPR checklist', 'AML and KYC for the fund', 'SEC filing calendar', 'Conflict of interest policy', 'Insider trading policy', 'ESG reporting', 'HIPAA basics for health deals', 'SOC 2 readiness', 'Whistleblower policy']) },
@@ -394,4 +394,13 @@ const presencePeople = {
 export const presenceSets = {
   many: ['you', 'albert', 'jerome', 'marvin', 'arlene', 'brooklyn', 'esther', 'cameron', 'darrell', 'jenny', 'kristin', 'wade'].map((k) => presencePeople[k]),
   five: ['you', 'albert', 'jerome', 'marvin', 'arlene', 'brooklyn'].map((k) => presencePeople[k]),
+};
+
+// 15.8: who loses or lowers access when Due diligence - NovaTech moves from Due diligence to Deal notes
+export const moveWarnings = {
+  'due-diligence>deal-notes': [
+    { name: 'Robert Fox', avatar: avatarJohn, sub: 'Editor from Due diligence', before: 'Editor', after: 'No access' },
+    { name: 'Arlene McCoy', avatar: personArleneShare, sub: 'Viewer from Due diligence', before: 'Viewer', after: 'No access' },
+    { name: 'Brooklyn Simmons', avatar: personBrooklyn, sub: 'Editor now, Viewer in Deal notes', before: 'Editor', after: 'Viewer' },
+  ],
 };

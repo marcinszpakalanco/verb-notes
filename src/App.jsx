@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { LogIn } from './screens/LogIn.jsx';
 import { Workspace } from './verb/Workspace.jsx';
 import { DD_CHECKLIST, ddMarkdown, sharePage } from './verb/data.js';
+import { moveWarnings } from './verb/data.js';
 import { fileCardHtml, mentionHtml } from './verb/rich.js';
 
 // The states the app opens in, one per scenario (Figma frame in the comment). Below 1024 the sidebar is a drawer, so the
@@ -30,6 +31,8 @@ function newNote(lines = [], first = 'p', extra = '') {
   };
 }
 // Section 18 opens the linked due diligence note in Deal notes
+const PITCH = { expanded: ['pitch-prep'], selectedFolder: 'pitch-prep' };
+const NOVATECH = { noteId: 'due-diligence', expanded: ['due-diligence'] };
 const PRESENCE_NOTE = (() => { const b = dd(LINKED); return { ...b, notes: { 'due-diligence': { ...b.notes['due-diligence'], folder: 'deal-notes' } } }; })();
 // Section 16 opens the note Due diligence - NovaTech in its folder, with the Share pop-up
 const SHARE = { noteId: 'due-diligence', expanded: ['due-diligence'] };
@@ -125,6 +128,16 @@ const STATES = {
   // 18. Presence: 12 people in the note (18.0, 18.1) and 5 (18.2)
   'presence-many': { ...PRESENCE_NOTE, presence: 'many', presenceUi: { counterTip: true } }, // 18.0
   'presence-list': { ...PRESENCE_NOTE, presence: 'many', presenceUi: { list: true } }, // 18.1
+  // 15. Moving notes: Pitch feedback from Andrew is dragged from Pitch prep (15.0 to 15.4)
+  'move-hover': { ...PITCH, force: 'note:pitch-2' }, // 15.0
+  'move-grab': { ...PITCH, drag: { noteId: 'pitch-2', lifted: false } }, // 15.1
+  'move-over': { ...PITCH, drag: { noteId: 'pitch-2', title: 'Pitch feedback from Andrew', x: 196, y: 360, dx: 122, dy: 22, w: 208, over: 'deal-notes' } }, // 15.2
+  'move-done': { ...PITCH, relocated: { note: 'pitch-2', to: 'deal-notes' }, snackbar: 'Note has been moved' }, // 15.3
+  'move-over-view-only': { ...PITCH, drag: { noteId: 'pitch-2', title: 'Pitch feedback from Andrew', x: 196, y: 616, dx: 122, dy: 22, w: 208, over: null } }, // 15.4
+  'move-actions': { ...NOVATECH, openSheet: 'note:due-diligence' }, // 15.5
+  'move-sheet': { ...NOVATECH, move: { noteId: 'due-diligence' } }, // 15.6
+  'move-sheet-expanded': { ...NOVATECH, move: { noteId: 'due-diligence', expanded: ['deal-notes'] } }, // 15.7
+  'move-warning': { ...NOVATECH, move: { noteId: 'due-diligence' }, moveWarn: { noteId: 'due-diligence', to: 'deal-notes', toName: 'Deal notes', people: moveWarnings['due-diligence>deal-notes'], via: 'auto' } }, // 15.8
   // 17.0 People editing together: colours are the Figma badge colours
   'collab-cursors': { noteId: 'series-a', cursors: [
     { name: 'Adam Blazy', color: 'var(--vn-cursor-violet)', after: 'Pro-rata rights for all investors above $250K' },
