@@ -145,6 +145,7 @@ const STATES = {
   'move-sheet': { ...NOVATECH, move: { noteId: 'due-diligence' } }, // 15.6
   'move-sheet-expanded': { ...NOVATECH, move: { noteId: 'due-diligence', expanded: ['deal-notes'] } }, // 15.7
   'move-warning': { ...NOVATECH, move: { noteId: 'due-diligence' }, moveWarn: { noteId: 'due-diligence', to: 'deal-notes', toName: 'Deal notes', people: moveWarnings['due-diligence>deal-notes'], via: 'auto' } }, // 15.8
+  'folder-move-warning': { ...NOVATECH, editing: false, move: { folderId: 'due-diligence' }, moveWarn: { folderId: 'due-diligence', to: 'deal-notes', pos: 'into', toName: 'Deal notes', people: moveWarnings['due-diligence>deal-notes'] } }, // 15.12
   // 21. Notifications: Due diligence - NovaTech after it was moved to Pitch prep
   'toast-success': { ...MOVED_NOVATECH, snackbar: 'Note has been moved' }, // 21.0
   'toast-error': { ...MOVED_NOVATECH, snackbar: { kind: 'error', text: "The note couldn't be saved due to a network issue. Check your connection and try again.", action: { id: 'retry', label: 'Retry' } } }, // 21.1

@@ -150,7 +150,7 @@ export function MoveWarning({ warning, onMove, onClose }) {
           </div>
           <div className="vn-move-warning-content">
             <div className="vn-move-warning-intro">
-              <p>Moving this page changes who can open it.</p>
+              <p>{`Moving this ${warning.folder ? 'folder' : 'page'} changes who can open it.`}</p>
               <p>{`${summary}.`}</p>
             </div>
             <ul className="vn-share-list" aria-label="Access after the move">

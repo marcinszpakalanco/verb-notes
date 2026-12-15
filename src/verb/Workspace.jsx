@@ -1049,7 +1049,11 @@ export function Workspace({ initial = {}, go }) {
     },
     // Moves a folder, as in Apple Notes: onto a folder it becomes its last subfolder, between two folders it changes
     // the order; target null puts it at the end of the top level. Notes keep their folder.
-    moveFolder(id, target, pos = 'into') {
+    moveFolder(id, target, pos = 'into', confirmed = false) {
+      // A move under another folder that changes who can open the folder asks first, as for a note (15.8, 15.12)
+      const parent = pos === 'into' ? target : treeRef.current[target]?.path.at(-2)?.id || null;
+      const people = !confirmed && parent && parent !== treeRef.current[id]?.path.at(-2)?.id ? moveWarnings[`${id}>${parent}`] : null;
+      if (people) { set({ moveWarn: { folderId: id, to: target, pos, toName: treeRef.current[parent]?.node.name, people } }); return; }
       set((s) => {
         let node = null;
         const take = (list) => list.flatMap((f) => (f.id === id ? ((node = f), []) : [f.children ? { ...f, children: take(f.children) } : f]));
@@ -1064,6 +1068,7 @@ export function Workspace({ initial = {}, go }) {
           folders: target == null ? [...rest, node] : put(rest),
           expanded: pos === 'into' && target ? [...new Set([...s.expanded, target])] : s.expanded,
           move: null,
+          moveWarn: null,
           snackbar: 'Folder has been moved',
         };
       });
@@ -1262,8 +1267,10 @@ export function Workspace({ initial = {}, go }) {
         />
       )}
       <MoveWarning
-        warning={state.moveWarn && { to: state.moveWarn.toName, people: state.moveWarn.people }}
-        onMove={() => actions.finishMove(state.moveWarn.noteId, state.moveWarn.to, state.moveWarn.via)}
+        warning={state.moveWarn && { to: state.moveWarn.toName, people: state.moveWarn.people, folder: !!state.moveWarn.folderId }}
+        onMove={() => (state.moveWarn.folderId
+          ? actions.moveFolder(state.moveWarn.folderId, state.moveWarn.to, state.moveWarn.pos, true)
+          : actions.finishMove(state.moveWarn.noteId, state.moveWarn.to, state.moveWarn.via))}
         onClose={() => set({ moveWarn: null })}
       />
       {state.page === 'settings' && state.wsPanel && (
