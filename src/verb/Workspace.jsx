@@ -11,6 +11,7 @@ import { SearchDialog } from './Search.jsx';
 import { ShareDialog } from './Share.jsx';
 import { Presence } from './Presence.jsx';
 import { DragPreview, MoveSheet, MoveWarning, Snackbar } from './Move.jsx';
+import { ActivityPanel, NoteDate } from './Activity.jsx';
 import {
   NOTE_DATE, SPECIAL_COPY, edgeNotes, folders as FOLDERS, me, moreFolders, moveWarnings, notes as NOTES, recentNotes, specialFolders, workspaces,
 } from './data.js';
@@ -605,10 +606,10 @@ function SidebarCollapsed({ ws }) {
   );
 }
 
-function NoteMeta({ state, isDesktop }) {
+function NoteMeta({ state, set, isDesktop }) {
   return (
     <div className="vn-note-meta">
-      <span className="vn-note-date">{NOTE_DATE}</span>
+      <NoteDate date={NOTE_DATE} initialOpen={state.detailsOpen} isDesktop={isDesktop} onActivity={() => set({ activity: {} })} />
       <Presence set={state.presence} initial={state.presenceUi} Tip={Tip} isDesktop={isDesktop} />
     </div>
   );
@@ -669,7 +670,7 @@ function TopBar({ ws }) {
         )}
         {isDesktop && <SearchBox onOpen={(q) => set({ search: typeof q === 'string' ? { query: q } : {} })} />}
         {isDesktop && <Breadcrumbs ws={ws} />}
-        {!isMobile && note && <NoteMeta state={state} isDesktop={isDesktop} />}
+        {!isMobile && note && <NoteMeta state={state} set={set} isDesktop={isDesktop} />}
       </div>
       <div className="vn-topbar-right">
         {/* Below 1024 search is an icon; mobile has the same actions as tablet (Figma, Dec 14) */}
@@ -696,7 +697,7 @@ function Banner({ text, action }) {
 }
 
 function NoteView({ ws }) {
-  const { state, actions, isDesktop, isMobile, notes, tree } = ws;
+  const { state, set, actions, isDesktop, isMobile, notes, tree } = ws;
   const note = notes[state.noteId];
   const root = tree[note.folder]?.path[0]?.id;
   // The notes a link can point to (9.4): every note outside Trash, with the name of its folder
@@ -712,7 +713,7 @@ function NoteView({ ws }) {
       // The fade keeps its opacity after it ends, which stops the text toolbar's background blur: drop it once done
       onAnimationEnd={(e) => { if (e.target === e.currentTarget) e.currentTarget.classList.remove('motion-enter-fade'); }}
     >
-      {isMobile && <NoteMeta state={state} isDesktop={isDesktop} />}
+      {isMobile && <NoteMeta state={state} set={set} isDesktop={isDesktop} />}
       <div className="vn-note-content">
         {!isDesktop && <Breadcrumbs ws={ws} className="vn-breadcrumbs--note" />}
         {/* 16.4: a viewer's note says so above the title */}
@@ -738,6 +739,7 @@ function NoteView({ ws }) {
               onOpenNote={(id) => notes[id] && actions.openNote(id)}
               Tip={Tip}
               cursors={state.cursors}
+              highlight={state.changeHighlight}
             />
           )}
       </div>
@@ -831,7 +833,7 @@ export function Workspace({ initial = {} }) {
 
   const actions = useMemo(() => ({
     openNote(id) {
-      set({ noteId: id, drawerOpen: false, force: null, selectedFolder: null, folderView: null, select: null, styleMenuOpen: false, editor: null });
+      set({ noteId: id, activity: null, changeHighlight: null, drawerOpen: false, force: null, selectedFolder: null, folderView: null, select: null, styleMenuOpen: false, editor: null });
     },
     // A folder row: opens or closes it and marks it; an empty special folder shows its empty state (5.3, 5.4)
     pressFolder(f, special) {
@@ -1021,6 +1023,17 @@ export function Workspace({ initial = {} }) {
         <TopBar ws={ws} />
         <main className="vn-body">
           {state.noteId && <NoteView ws={ws} />}
+          {/* On mobile, after an entry is tapped, the panel steps aside and the note shows the highlight (19.3.b) */}
+          {state.noteId && state.activity && !(isMobile && state.activity.picked) && (
+            <ActivityPanel
+              key={state.noteId}
+              highlight={state.activity.highlight}
+              isMobile={isMobile}
+              onHighlight={(who) => set({ changeHighlight: who })}
+              onPick={(key, who) => set({ activity: { highlight: key, picked: true }, changeHighlight: who })}
+              onClose={() => set({ activity: null, changeHighlight: null })}
+            />
+          )}
           {!state.noteId && view && (
             <EmptyState
               key={state.folderView}

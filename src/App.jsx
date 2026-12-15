@@ -144,6 +144,10 @@ const STATES = {
     { name: 'Kasia Nowak', color: 'var(--vn-cursor-turquoise)', after: 'Anti-dilution' },
     { name: 'Tom Reed', color: 'var(--vn-cursor-pumpkin)', after: 'partial release at milestones' },
   ] },
+  // 19. Edit history
+  'history-details': { ...newNote(['Sample header', WRITING, 'Please review'], 'h2'), detailsOpen: true }, // 19.0
+  'history-activity': { ...newNote(['Sample header', WRITING, 'Please review'], 'h2'), activity: {} }, // 19.2
+  'history-highlight': { ...newNote(['Sample header', WRITING, 'Please review'], 'h2'), activity: { highlight: 'May 4-0', picked: true }, changeHighlight: 'albert' }, // 19.3: Albert's entry on May 4; on mobile the note with the highlight
   'presence-card': { ...newNote(['Sample header', WRITING, 'Please review']), presence: 'five', presenceUi: { card: 'Jerome Bell' } }, // 18.2
   'edge-all-styles': { noteId: 'edge-styles', addTo: { folder: 'templates', note: 'edge-styles' } },
   'edge-long-note': { noteId: 'edge-long-note', addTo: { folder: 'deal-fintech', note: 'edge-long-note' } },

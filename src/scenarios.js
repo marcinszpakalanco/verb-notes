@@ -179,6 +179,14 @@ export const scenarios = [
     ],
   },
   {
+    group: '19. Edit history',
+    items: [
+      { id: 'history-details', name: 'Timestamp: who edited' },
+      { id: 'history-activity', name: 'Activity panel' },
+      { id: 'history-highlight', name: 'Changes highlighted' },
+    ],
+  },
+  {
     // Not in Figma: content and states that test the layout and the behaviour
     group: 'Edge cases',
     items: [

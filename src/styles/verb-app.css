@@ -1035,3 +1035,54 @@ body.vn-is-dragging, body.vn-is-dragging * { cursor: grabbing !important; user-s
 
 /* Touch: a long press on a note opens its actions (15.5), so the system callout and text selection stay out of the way */
 .vn-sidebar--drawer .vn-row { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+
+/* ── 19. Edit history ─────────────────────────────────────── */
+:root {
+  --vn-details-width: 360px;          /* the timestamp menu (19.0) */
+  --vn-activity-width: 306px;         /* the Activity panel (19.2) */
+  --vn-activity-row: 36px;
+  --vn-activity-bar: 26px;
+  --vn-mobile-meta-bottom: 96px;      /* mobile: top bar 56 + the date row 40; the panel starts below them */
+  --vn-activity-head-gap: 18px;       /* from the title row to the first day */
+  --vn-line-26: 26px;                 /* 18 px title */
+  --vn-radius-2: 2px;                 /* the colour bar */
+  --vn-entry-bleed: 3px;              /* the entry background reaches 3 px past the content on both sides */
+}
+/* The date is a button: 24 tall, so the menu sits 4 px under it (Figma: 44 from the top) */
+.vn-note-date-button { padding: var(--gap-4) var(--gap-0); border: none; border-radius: var(--radius-control-s); background: none; font: inherit; font-size: var(--type-size-12); line-height: var(--type-line-height-16); cursor: pointer; }
+.vn-note-date-button[data-hovered], .vn-note-date-button[aria-expanded='true'] { color: var(--vn-text-tertiary); }
+.vn-details { width: min(var(--vn-details-width), calc(100vw - var(--gap-32))); border-radius: var(--vn-radius-menu); }
+.vn-details-dialog { display: flex; flex-direction: column; outline: none; }
+.vn-details-list { margin: var(--gap-0); }
+.vn-details-row { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-12); height: var(--size-40); padding: var(--gap-0) var(--gap-12); font-size: var(--type-size-16); line-height: var(--type-line-height-20); letter-spacing: var(--vn-tracking-16); }
+.vn-details-row dt { min-width: 0; overflow: hidden; color: var(--vn-text-quaternary); text-overflow: ellipsis; white-space: nowrap; }
+.vn-details-row dt span { color: var(--vn-text-secondary); }
+.vn-details-row dd { flex: none; margin: var(--gap-0); color: var(--vn-text-quaternary); }
+.vn-details-separator { height: var(--stroke-default); margin: var(--gap-2) var(--gap-0); background: var(--vn-border-08); }
+.vn-details-activity { gap: var(--gap-12); height: var(--size-40); padding: var(--gap-0) var(--gap-12); border: none; background: none; font: inherit; font-size: var(--type-size-16); line-height: var(--type-line-height-20); letter-spacing: var(--vn-tracking-16); text-align: left; }
+.vn-details-activity[data-hovered] { background: var(--vn-opacity-04); }
+
+/* 19.2: the panel on the right of the note; on mobile it covers the note under the date row */
+.vn-activity { display: flex; flex: none; flex-direction: column; width: var(--vn-activity-width); min-height: 0; padding: var(--gap-16); background: var(--color-surface-default); box-shadow: inset var(--stroke-default) 0 0 var(--vn-border-04); } /* the line is drawn inside, as the Figma stroke */
+.vn-activity.is-mobile { position: fixed; top: var(--vn-mobile-meta-bottom); right: 0; bottom: 0; left: 0; z-index: 20; width: auto; padding: var(--gap-16) var(--gap-20); box-shadow: inset 0 var(--stroke-default) 0 var(--vn-border-04); }
+.vn-activity-head { display: flex; flex: none; align-items: center; justify-content: space-between; margin-bottom: var(--vn-activity-head-gap); }
+.vn-activity-title { margin: var(--gap-0); color: var(--vn-text-primary); font-size: var(--type-size-18); font-weight: var(--type-weight-regular); line-height: var(--vn-line-26); letter-spacing: 0; }
+.vn-activity-scroll { min-height: 0; flex: 1; overflow-y: auto; margin: var(--gap-0) calc(var(--gap-4) * -1); padding: var(--gap-0) var(--gap-4); }
+.vn-activity-day + .vn-activity-day { margin-top: var(--gap-14); padding-top: var(--stroke-default); } /* 15 between days */
+.vn-activity-day-label { margin: var(--gap-0) var(--gap-0) calc(var(--gap-10) + var(--stroke-default)); /* 11 to the first entry */ color: var(--vn-text-quaternary); font-size: var(--type-size-12); font-weight: var(--type-weight-regular); line-height: var(--type-line-height-16); letter-spacing: var(--vn-tracking-12); }
+.vn-activity-list { margin: var(--gap-0); padding: var(--gap-0); list-style: none; }
+/* An entry: the person's colour bar, photo, "Albert made edits", the time. 36 tall; hovered or on, the person's tint */
+.vn-activity-entry { position: relative; display: flex; align-items: center; gap: var(--gap-8); width: calc(100% + var(--vn-entry-bleed) * 2); height: var(--vn-activity-row); margin-left: calc(var(--vn-entry-bleed) * -1); padding: var(--gap-0) var(--vn-entry-bleed); border: none; border-radius: var(--radius-control-s); background: transparent; font: inherit; text-align: left; cursor: pointer; }
+.vn-activity-entry[data-hovered], .vn-activity-entry.is-on { background: var(--vn-person-bg); }
+.vn-activity-bar { flex: none; width: var(--size-2); height: var(--vn-activity-bar); border-radius: var(--vn-radius-2); background: var(--vn-person); }
+.vn-activity-avatar { flex: none; width: var(--size-24); height: var(--size-24); overflow: hidden; border-radius: var(--radius-control-full); box-shadow: inset 0 0 0 var(--stroke-default) var(--vn-border-04); }
+.vn-activity-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.vn-activity-text { flex: 1; min-width: 0; overflow: hidden; color: var(--vn-text-quaternary); font-size: var(--type-size-14); line-height: var(--type-line-height-18); letter-spacing: var(--vn-tracking-14); text-overflow: ellipsis; white-space: nowrap; }
+.vn-activity-name { color: var(--vn-text-primary); }
+.vn-activity-entry.is-on .vn-activity-text, .vn-activity-entry.is-on .vn-activity-time, .vn-activity-entry[data-hovered] .vn-activity-text, .vn-activity-entry[data-hovered] .vn-activity-time { color: var(--vn-text-tertiary); } /* AA on the tint */
+.vn-activity-time { flex: none; color: var(--vn-text-quaternary); font-size: var(--type-size-14); line-height: var(--type-line-height-18); letter-spacing: var(--vn-tracking-14); }
+
+/* 19.3: the person's changes in the note, one box per line, and their label under the end of the change */
+.vn-change { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.vn-change-line { position: absolute; background: var(--vn-person-hl); }
+.vn-change-label { position: absolute; height: var(--size-16); padding: 0 var(--gap-6); border-radius: var(--radius-control-s); background: var(--vn-person-label); color: var(--vn-cursor-text); font-size: var(--type-size-10); line-height: var(--size-16); letter-spacing: var(--vn-tracking-10); white-space: nowrap; transform: translateX(-100%); }

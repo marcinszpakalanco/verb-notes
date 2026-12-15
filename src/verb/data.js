@@ -404,3 +404,27 @@ export const moveWarnings = {
     { name: 'Brooklyn Simmons', avatar: personBrooklyn, sub: 'Owner now, Viewer in Deal notes', before: 'Owner', after: 'Viewer' }, // the folder's owner (16)
   ],
 };
+
+// 19. Edit history: who edited the note, newest first, grouped by day. Each person has a colour (Figma 19.2): the bar,
+// the highlight of their changes in the note (13%), the entry background (7%) and the label under the change.
+// The change is found in the note by its first and last words (19.3).
+const tint = (hex, a) => `${hex}${a}`;
+const histPerson = (name, avatar, color, change, extra = {}) => ({
+  name, short: name.split(' ')[0], avatar, color, highlight: tint(color, '21'), tint: tint(color, '11'), label: color, change, ...extra,
+});
+export const activity = {
+  details: { edited: { name: 'Jerome Bell', date: 'Aug 25, 2026' }, created: { name: 'Esther Howard', date: 'May 3, 2026' } },
+  people: {
+    albert: histPerson('Albert Flores', personAlbert, '#8a2bff', { from: 'and returns tend', to: 'value creation.' }, { highlight: '#5600c221', tint: '#5600c211', label: '#7c3aed' }),
+    arlene: histPerson('Arlene McCoy', personArleneShare, '#00b8b2', { from: 'Unlike public markets', to: 'is immediate,' }),
+    jerome: histPerson('Jerome Bell', personJerome, '#ff7b01', { from: 'The best venture investors', to: 'chaotic early years.' }),
+    marvin: histPerson('Marvin McKinney', personMarvin, '#f0b200', { from: 'Diversification across', to: 'startups will fail,' }),
+    esther: histPerson('Esther Howard', avatar1, '#307eff', { from: 'Investing in startups', to: 'tolerance for uncertainty.' }),
+  },
+  days: [
+    { label: 'Yesterday', entries: [['albert', '1:12pm'], ['arlene', '10:32am'], ['jerome', '9:41am'], ['marvin', '8:30am'], ['esther', '4:57am']].map(([who, time]) => ({ who, time })) },
+    { label: 'May 7', entries: ['arlene', 'marvin', 'esther'].map((who) => ({ who })) },
+    { label: 'May 4', entries: ['albert', 'arlene', 'jerome', 'esther'].map((who) => ({ who })) },
+    { label: 'May 2', entries: ['albert', 'arlene', 'jerome', 'marvin', 'jerome', 'esther'].map((who) => ({ who })) },
+  ],
+};
