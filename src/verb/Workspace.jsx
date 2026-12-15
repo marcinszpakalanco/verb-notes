@@ -381,8 +381,18 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
   // what the main area shows
   const isSelectedFolder = (id) => !openNote && state.selectedFolder === id;
   const drag = useNoteDrag(ws);
-  // A note can be dragged on desktop when it is in a regular folder, from the tree or from Recent
-  const canDrag = (note) => isDesktop && tree[note.folder] && !tree[note.folder].path[0].icon && !tree[note.folder].node.virtual;
+  // A note in a regular folder can be dragged with a mouse or trackpad, from the tree or from Recent, at any window width
+  // (in a narrow window the sidebar is the drawer). A finger uses the long press and Move instead.
+  const canDrag = (note) => tree[note.folder] && !tree[note.folder].path[0].icon && !tree[note.folder].node.virtual;
+  const pressProps = (id, note, from, draggable) => {
+    const lp = !isDesktop ? longPress.props(id) : null;
+    return {
+      onPointerDownCapture: (e) => {
+        if (e.pointerType === 'mouse') { if (draggable) drag.start(e, id, note, from); } else lp?.onPointerDownCapture(e);
+      },
+      ...(lp ? { onContextMenu: lp.onContextMenu } : {}),
+    };
+  };
   const longPress = useNoteLongPress(ws);
 
   // The tree scrolls and fades out at its bottom edge when it is longer than the space (5.5)
@@ -421,7 +431,7 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
         selected={state.noteId === id}
         className={cx(draggable && 'is-draggable', dragged && (state.drag.lifted === false ? 'is-hovered' : 'is-drag-source'), state.force === `note:${id}` && 'is-hovered')}
         // Capture phase: the row's Button stops pointerdown from bubbling
-        rowProps={draggable ? { onPointerDownCapture: (e) => drag.start(e, id, note) } : (!isDesktop && !inTrash ? longPress.props(id) : undefined)}
+        rowProps={draggable || (!isDesktop && !inTrash) ? pressProps(id, note, 'tree', draggable) : undefined}
         onPress={() => { if (drag.justDropped() || longPress.fired()) return; actions.openNote(id, { fromTree: true }); }}
         menu={inTrash ? null : menuFor({ id, name: note.title }, isDesktop ? NOTE_ACTIONS : NOTE_ACTIONS_TOUCH, actions.noteAction, state.noteMenu === id)}
       />
@@ -527,7 +537,7 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
                       label={note.title}
                       selected={state.noteId === id}
                       className={cx(draggable && 'is-draggable', dragged && (state.drag.lifted === false ? 'is-hovered' : 'is-drag-source'))}
-                      rowProps={draggable ? { onPointerDownCapture: (e) => drag.start(e, id, note, 'recent') } : (!isDesktop ? longPress.props(id) : undefined)}
+                      rowProps={pressProps(id, note, 'recent', draggable)}
                       onPress={() => { if (drag.justDropped() || longPress.fired()) return; actions.openNote(id); }}
                       menu={menuFor({ id, name: note.title }, isDesktop ? NOTE_ACTIONS : NOTE_ACTIONS_TOUCH, actions.noteAction, state.noteMenu === id)}
                     />
@@ -1040,7 +1050,7 @@ export function Workspace({ initial = {} }) {
       )}
       {!isDesktop && <Sheet sheet={state.sheet} onClose={() => set({ sheet: null })} />}
       {state.search && <SearchDialog ws={ws} initial={state.search} onClose={() => set({ search: null })} Tip={Tip} />}
-      {isDesktop && <DragPreview drag={state.drag && state.drag.lifted !== false ? state.drag : null} />}
+      {<DragPreview drag={state.drag && state.drag.lifted !== false ? state.drag : null} />}
       <Snackbar text={state.snackbar} onClose={closeSnackbar} />
       {!isDesktop && (
         <MoveSheet

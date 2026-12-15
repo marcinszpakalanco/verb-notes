@@ -975,7 +975,7 @@
   --vn-move-row: 52px;                   /* a folder in the Move sheet */
 }
 /* 15.0: a note in the tree can be picked up */
-.vn-row.is-draggable .vn-row-button { cursor: grab; }
+@media (pointer: fine) { .vn-row.is-draggable .vn-row-button { cursor: grab; } }
 .vn-row.is-hovered .vn-row-button { background: var(--vn-opacity-04); color: var(--vn-text-primary); }
 .vn-row.is-hovered .vn-row-icon { color: var(--vn-text-primary); }
 body.vn-is-dragging, body.vn-is-dragging * { cursor: grabbing !important; user-select: none; }
