@@ -62,7 +62,7 @@ export function DragPreview({ drag }) {
   if (!drag) return null;
   return (
     <div className="vn-drag-preview" style={{ left: drag.x - drag.dx, top: drag.y - drag.dy, width: drag.w }} aria-hidden="true">
-      <Icon name="file" />
+      <Icon name={drag.folderId ? 'folder' : 'file'} />
       <span className="vn-row-label">{drag.title}</span>
       <Icon name="more-vertical" />
     </div>
@@ -70,13 +70,17 @@ export function DragPreview({ drag }) {
 }
 
 // 15.6, 15.7: the folder picker on tablet and mobile, modelled on Apple Notes "Select a Folder"
-export function MoveSheet({ move, note, folders, onPick, onClose }) {
+// A folder moves the same way (Apple Notes "Move This Folder"): the folder and its subfolders can't take it, and the
+// first row puts it at the top level of Folders. folder: { id, name, parent } (parent null at the top level).
+export function MoveSheet({ move, note, folder, folders, onPick, onClose }) {
   const [expanded, setExpanded] = useState(move?.expanded || []);
-  useEffect(() => { setExpanded(move?.expanded || []); }, [move?.noteId]);
+  useEffect(() => { setExpanded(move?.expanded || []); }, [move?.noteId, move?.folderId]);
   const rows = [];
+  if (folder) rows.push({ f: { id: null, name: 'Top level' }, depth: 0, reason: folder.parent ? null : 'Current folder', hasKids: false, open: false });
   const walk = (list, depth) => list.forEach((f) => {
     if (f.virtual) return;
-    const reason = blockReason(f, note?.folder);
+    if (folder && f.id === folder.id) return;
+    const reason = folder ? (f.id === folder.parent ? 'Current folder' : f.viewOnly ? 'View only' : null) : blockReason(f, note?.folder);
     const hasKids = !f.viewOnly && (f.children?.length || 0) > 0;
     const open = expanded.includes(f.id);
     rows.push({ f, depth, reason, hasKids, open });
@@ -86,16 +90,16 @@ export function MoveSheet({ move, note, folders, onPick, onClose }) {
   return (
     <ModalOverlay isOpen={!!move} onOpenChange={(o) => !o && onClose()} isDismissable className="vn-scrim vn-scrim--sheet motion-enter-scrim motion-exit-scrim">
       <Modal className="vn-sheet vn-move-sheet motion-enter-sheet motion-exit-sheet">
-        <Dialog className="vn-sheet-dialog vn-move-dialog" aria-label={`Move ${note?.title || 'note'}`}>
+        <Dialog className="vn-sheet-dialog vn-move-dialog" aria-label={`Move ${folder?.name || note?.title || 'note'}`}>
           <div className="vn-sheet-handle" aria-hidden="true"><span /></div>
           <div className="vn-move-note">
-            <Icon name="file" size={24} />
-            <span>{note?.title}</span>
+            <Icon name={folder ? 'folder' : 'file'} size={24} />
+            <span>{folder ? folder.name : note?.title}</span>
           </div>
           <h2 className="vn-move-label" id="vn-move-folders">Folders</h2>
           <ul className="vn-move-list" aria-labelledby="vn-move-folders">
             {rows.map(({ f, depth, reason, hasKids, open }) => (
-              <li key={f.id} className="vn-move-row" style={{ '--depth': depth }}>
+              <li key={f.id || 'top'} className="vn-move-row" style={{ '--depth': depth }}>
                 <Button
                   className={(s) => cx('vn-move-folder', reason && 'is-disabled', 'motion-feedback-hover', focusRing(s))}
                   aria-disabled={reason ? 'true' : undefined}

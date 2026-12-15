@@ -96,7 +96,7 @@
 .vn-app :is(h1, h2, p) { margin: var(--gap-0); }
 /* Overlays render outside .vn-app (dialogs, sheets, the drawer, menus): same base text and no browser margins */
 :is(.vn-scrim, .vn-menu-popover) { font-size: var(--type-size-14); }
-:is(.vn-scrim, .vn-menu-popover) :is(h1, h2, h3, p) { margin: var(--gap-0); }
+:where(.vn-scrim, .vn-menu-popover) :where(h1, h2, h3, p) { margin: var(--gap-0); }
 .vn-icon { display: block; flex: none; }
 
 /* ---------- Buttons ---------- */
@@ -520,6 +520,7 @@
 .vn-inline-link { display: inline; padding: var(--gap-0); border: none; border-radius: var(--radius-control-m); background: none; color: var(--vn-text-interactive); font: inherit; letter-spacing: inherit; cursor: pointer; }
 .vn-inline-link[data-hovered] { text-decoration: underline; }
 
+.vn-editor-toolbar[hidden] { display: none; }
 .vn-editor-toolbar {
   position: sticky;
   bottom: calc(var(--gap-32) + var(--frame-bottom));
@@ -1287,3 +1288,14 @@ body.vn-is-dragging, body.vn-is-dragging * { cursor: grabbing !important; user-s
 .vn-add-copy { display: inline-flex; align-items: center; justify-content: center; width: var(--size-24); height: var(--size-24); padding: var(--gap-0); border: none; border-radius: var(--radius-control-s, 4px); background: none; color: var(--vn-icon-tertiary); cursor: pointer; }
 .vn-add-copy svg { width: var(--size-16); height: var(--size-16); }
 @media (max-width: 767px) { .vn-add-row { flex-direction: column; align-items: stretch; gap: var(--gap-6); } .vn-add-label { width: auto; } .vn-add-field { flex: none; } }
+
+/* Moving a folder (Apple Notes): a line between two folders changes the order; over the middle of a folder it goes
+   inside and the folder gets its hover state. The line starts at the folder's icon. */
+.vn-row.is-drop-before::after, .vn-row.is-drop-after::after { content: ''; position: absolute; z-index: 1; left: calc(var(--gap-12) + var(--depth) * var(--gap-16)); right: var(--gap-4); height: var(--stroke-strong); border-radius: var(--radius-control-full); background: var(--color-icon-brand-default); pointer-events: none; } /* Figma Button/Surface/Primary #3f51f4 (15.9) */
+.vn-row.is-drop-before::after { top: -1px; }
+.vn-row.is-drop-after::after { bottom: -1px; }
+/* While a note is dragged out of an open special folder, the folder tree gets half the height, so its folders are there
+   to drop on; both lists scroll at their edges */
+body.vn-is-dragging .vn-nav-group--special { max-height: 50%; }
+/* 15.9: with the line, the folder under the pointer keeps its default state */
+.vn-row:is(.is-drop-before, .is-drop-after) .vn-row-button { background: transparent; }

@@ -197,7 +197,7 @@ const samplePdfUrl = (title) => {
   return URL.createObjectURL(new Blob([pdf], { type: 'application/pdf' }));
 };
 
-export function Editor({ note, noteId, onChange, onTour, onOpenNote, notesIndex, select, styleMenuOpen, initial = {}, isMobile, Tip, cursors, highlight, readOnly, onReadOnly }) {
+export function Editor({ note, noteId, onChange, onTour, onOpenNote, notesIndex, select, styleMenuOpen, initial = {}, isMobile, Tip, cursors, highlight, readOnly, onReadOnly, editing = true, onEditing }) {
   const ref = useRef(null);
   const wrapRef = useRef(null);
   const range = useRef(null);
@@ -738,6 +738,7 @@ export function Editor({ note, noteId, onChange, onTour, onOpenNote, notesIndex,
           // 21.2: a view-only note keeps its text; trying to type explains why
           onBeforeInput={(e) => { if (readOnly) { e.preventDefault(); onReadOnly?.(); return; } history.current.typing = true; }}
           aria-readonly={readOnly || undefined}
+          onFocus={() => onEditing?.()}
           onBlur={() => setMention(null)}
           onPointerOver={(e) => { const a = e.target.closest?.('.vn-mention'); if (a && e.pointerType === 'mouse') { clearTimeout(cardTimer.current); cardTimer.current = setTimeout(() => showCard(a), 200); } }}
           onPointerOut={(e) => { if (e.target.closest?.('.vn-mention') && e.pointerType === 'mouse') hideCard(); }}
@@ -815,7 +816,7 @@ export function Editor({ note, noteId, onChange, onTour, onOpenNote, notesIndex,
         <RemoteCursors cursors={cursors} wrapRef={wrapRef} />
         <ChangeHighlight who={highlight} wrapRef={wrapRef} />
       </div>
-      <div className="vn-editor-toolbar" role="toolbar" aria-label="Text formatting">
+      <div className="vn-editor-toolbar" role="toolbar" aria-label="Text formatting" hidden={!editing}>
         <MenuTrigger defaultOpen={styleMenuOpen}>
           <Button className={(s) => cx('vn-style-button', 'motion-feedback-hover', focusRing(s))} aria-label={`Text style: ${style.label}`}>
             <span>{style.label}</span>

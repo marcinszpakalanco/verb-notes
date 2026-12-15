@@ -44,7 +44,7 @@ const PRESENCE_NOTE = (() => { const b = dd(LINKED); return { ...b, notes: { 'du
 // Section 16 opens the note Due diligence - NovaTech in its folder, with the Share pop-up
 const SHARE = { noteId: 'due-diligence', expanded: ['due-diligence'] };
 const SHARE_DIRECT = sharePage.direct;
-const firstLogin = { recent: ['welcome'], noteId: 'welcome' };
+const firstLogin = { editing: false, recent: ['welcome'], noteId: 'welcome' };
 const STATES = {
   // 2. Onboarding
   onboarding: { ...firstLogin, onboarding: 'intro' }, // 2.0
@@ -74,9 +74,9 @@ const STATES = {
   'tree-view-more': { ...sampleNote(['Sample header', WRITING, 'Please review']), longTree: true, drawerOpen: true }, // 5.6: long, scrolls under the fade
   'private-long': { noteId: 'q2', expanded: ['private', 'p-team', 'p-investor', 'p-templates'] }, // 5.7
   // 6. Note: open, breadcrumbs, view mode
-  'note-from-recent': { noteId: 'series-a' }, // 6.0
-  'note-in-folders': { noteId: 'term-sheet', expanded: ['investor-updates', 'subfolder', 'series-a-folder'] }, // 6.1
-  'note-breadcrumb-clicked': { noteId: 'term-sheet', expanded: ['investor-updates', 'subfolder', 'series-a-folder'], selectedFolder: 'subfolder', drawerOpen: true }, // 6.2
+  'note-from-recent': { noteId: 'series-a', editing: false }, // 6.0
+  'note-in-folders': { noteId: 'term-sheet', expanded: ['investor-updates', 'subfolder', 'series-a-folder'], editing: false }, // 6.1
+  'note-breadcrumb-clicked': { noteId: 'term-sheet', expanded: ['investor-updates', 'subfolder', 'series-a-folder'], selectedFolder: 'subfolder', drawerOpen: true, editing: false }, // 6.2
   // 7. New note and text styles
   'new-note': { ...newNote(), select: 'start' }, // 7.0
   'new-note-typing': { ...newNote(['Sample header']), select: 'end' }, // 7.1

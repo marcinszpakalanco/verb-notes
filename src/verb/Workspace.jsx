@@ -144,6 +144,8 @@ const FOLDER_ACTIONS = [
   { id: 'rename', label: 'Rename', icon: 'edit' },
   { id: 'delete', label: 'Delete', icon: 'trash', danger: true },
 ];
+// Touch: Move opens the folder picker, as a finger has no drag and drop (Apple Notes "Move This Folder")
+const FOLDER_ACTIONS_TOUCH = [...FOLDER_ACTIONS.slice(0, 3), { id: 'move', label: 'Move', icon: 'sheet-move' }, FOLDER_ACTIONS[3]];
 // Notes (Recent and the tree): Delete moves the note to Trash, so it can come back
 const NOTE_ACTIONS = [
   { id: 'rename', label: 'Rename', icon: 'edit' },
@@ -161,6 +163,11 @@ const OPEN_NOTE_ACTIONS = [
   { id: 'delete', label: 'Delete', icon: 'sheet-delete', danger: true },
 ];
 const SPECIAL_IDS = ['trash', 'archive', 'shared', 'private'];
+// A note in Trash: put back where it was, or into another folder
+const TRASH_NOTE_ACTIONS = [
+  { id: 'restore', label: 'Restore', icon: 'restore' },
+  { id: 'move', label: 'Move', icon: 'sheet-move' },
+];
 // The avatar on touch (22.2)
 const ACCOUNT_ACTIONS = [
   { id: 'settings', label: 'Settings', icon: 'settings16' },
@@ -289,6 +296,14 @@ function indexTree(folders, special) {
 // Drag and drop of a note in the folder tree, desktop only (15.0 to 15.4). The drag starts after the pointer moves 4 px,
 // so a click still opens the note. Folders the person can only view are disabled for the whole drag; dropping on one,
 // or anywhere else, does nothing and the note stays where it was. Esc cancels.
+// While something is dragged, the sidebar lists scroll when the pointer is near their top or bottom edge
+function edgeScroll(x, y) {
+  const el = document.elementFromPoint(x, y)?.closest('.vn-sidebar-tree, .vn-nav-group--special');
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  if (y < r.top + 32) el.scrollTop -= 8;
+  else if (y > r.bottom - 32) el.scrollTop += 8;
+}
 function useNoteDrag(ws) {
   const { set, actions, stateRef } = ws;
   const pending = useRef(null);
@@ -296,12 +311,63 @@ function useNoteDrag(ws) {
   useEffect(() => () => pending.current?.stop(), []);
   return {
     justDropped: () => Date.now() - dropped.current < 300,
+    // A folder: over the middle of a folder it goes inside, over its top or bottom quarter it goes before or after it.
+    // Its own subfolders and folders the person can only view never take it.
+    startFolder(e, folder) {
+      if (e.button !== 0 || e.pointerType !== 'mouse' || e.target.closest('.vn-row-more')) return;
+      const row = e.currentTarget.getBoundingClientRect();
+      const x0 = e.clientX;
+      const y0 = e.clientY;
+      let lifted = false;
+      let last = null;
+      let timer = null;
+      const target = (x, y) => {
+        const el = document.elementFromPoint(x, y)?.closest('[data-drop-folder]');
+        if (!el) return null;
+        const fid = el.getAttribute('data-drop-folder');
+        const t = ws.tree[fid];
+        if (!t || el.getAttribute('data-view-only') || t.path.some((n) => n.id === folder.id)) return null;
+        const r = el.getBoundingClientRect();
+        const k = (y - r.top) / r.height;
+        return { over: fid, pos: k < 0.25 ? 'before' : k > 0.75 ? 'after' : 'into' };
+      };
+      const move = (ev) => {
+        if (!lifted && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 4) return;
+        lifted = true;
+        last = [ev.clientX, ev.clientY];
+        timer = timer || setInterval(() => edgeScroll(...last), 16);
+        const t = target(ev.clientX, ev.clientY);
+        set({ drag: { folderId: folder.id, title: folder.name, x: ev.clientX, y: ev.clientY, dx: x0 - row.left, dy: y0 - row.top, w: row.width, over: t?.over || null, pos: t?.pos || null } });
+      };
+      const stop = () => {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('keydown', key, true);
+        clearInterval(timer);
+        pending.current = null;
+      };
+      const up = (ev) => {
+        stop();
+        if (!lifted) return;
+        dropped.current = Date.now();
+        const t = target(ev.clientX, ev.clientY);
+        set({ drag: null });
+        if (t) actions.moveFolder(folder.id, t.over, t.pos);
+      };
+      const key = (ev) => { if (ev.key === 'Escape' && lifted) { ev.stopPropagation(); stop(); set({ drag: null }); } };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+      window.addEventListener('keydown', key, true);
+      pending.current = { stop };
+    },
     start(e, id, note, from = 'tree') {
       if (e.button !== 0 || e.pointerType !== 'mouse' || e.target.closest('.vn-row-more')) return;
       const row = e.currentTarget.getBoundingClientRect();
       const x0 = e.clientX;
       const y0 = e.clientY;
       let lifted = false;
+      let last = null;
+      let timer = null;
       const target = (x, y) => {
         const el = document.elementFromPoint(x, y)?.closest('[data-drop-folder]');
         if (!el) return null;
@@ -311,12 +377,15 @@ function useNoteDrag(ws) {
       const move = (ev) => {
         if (!lifted && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 4) return;
         lifted = true;
+        last = [ev.clientX, ev.clientY];
+        timer = timer || setInterval(() => edgeScroll(...last), 16);
         set({ drag: { noteId: id, from, title: note.title, x: ev.clientX, y: ev.clientY, dx: x0 - row.left, dy: y0 - row.top, w: row.width, over: target(ev.clientX, ev.clientY) } });
       };
       const stop = () => {
         window.removeEventListener('pointermove', move);
         window.removeEventListener('pointerup', up);
         window.removeEventListener('keydown', key, true);
+        clearInterval(timer);
         pending.current = null;
       };
       const up = (ev) => {
@@ -360,7 +429,7 @@ function useNoteLongPress(ws) {
           cancel();
           fired.current = Date.now();
           const n = notes[id];
-          set({ sheet: { label: `${n.title} actions`, items: OPEN_NOTE_ACTIONS, onAction: (key) => actions.noteAction(key, { id, name: n.title }) } });
+          set({ sheet: { label: `${n.title} actions`, items: n.folder === 'trash' ? TRASH_NOTE_ACTIONS : OPEN_NOTE_ACTIONS, onAction: (key) => actions.noteAction(key, { id, name: n.title }) } });
         }, 500);
         window.addEventListener('pointermove', move);
         window.addEventListener('pointerup', cancel);
@@ -384,9 +453,8 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
   const drag = useNoteDrag(ws);
   // A note in a regular folder can be dragged with a mouse or trackpad, from the tree or from Recent, at any window width
   // (in a narrow window the sidebar is the drawer). A finger uses the long press and Move instead.
-  // A note in no folder yet (All) or in Private can be moved into a folder too; notes in Trash, Archive and Shared can't
-  // (they are restored, or belong to someone else).
-  const canDrag = (note) => ['all', 'private'].includes(note.folder) || (tree[note.folder] && !tree[note.folder].path[0].icon && !tree[note.folder].node.virtual);
+  // Every note can be moved into a folder: from All, Private, Shared, Archive and Trash too (Marcin, Dec 15)
+  const canDrag = () => true;
   const pressProps = (id, note, from, draggable) => {
     const lp = !isDesktop ? longPress.props(id) : null;
     return {
@@ -431,12 +499,12 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
         icon="file"
         label={note.title}
         depth={depth}
-        selected={state.noteId === id && !inTrash} // a note open from Trash is not marked in the list (4.5, 5.0, 5.1)
+        selected={state.noteId === id} // the open note uses the Active (selected) row, Trash included
         className={cx(draggable && 'is-draggable', dragged && (state.drag.lifted === false ? 'is-hovered' : 'is-drag-source'), state.force === `note:${id}` && 'is-hovered')}
         // Capture phase: the row's Button stops pointerdown from bubbling
-        rowProps={draggable || (!isDesktop && !inTrash) ? pressProps(id, note, 'tree', draggable) : undefined}
+        rowProps={pressProps(id, note, 'tree', draggable)}
         onPress={() => { if (drag.justDropped() || longPress.fired()) return; actions.openNote(id, { fromTree: true }); }}
-        menu={inTrash ? null : menuFor({ id, name: note.title }, isDesktop ? NOTE_ACTIONS : OPEN_NOTE_ACTIONS, actions.noteAction, state.noteMenu === id)}
+        menu={menuFor({ id, name: note.title }, inTrash ? (isDesktop ? TRASH_NOTE_ACTIONS.slice(0, 1) : TRASH_NOTE_ACTIONS) : isDesktop ? NOTE_ACTIONS : OPEN_NOTE_ACTIONS, actions.noteAction, state.noteMenu === id)}
       />
     );
   };
@@ -453,7 +521,10 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
       const count = special ? null : (f.virtual ? allNotes(state.folders) : notesIn(f)).length || null;
       let menu = null;
       if (special && f.menu) menu = menuFor(f, TRASH_ACTIONS, actions.trashAction, state.trashMenu, 'button');
-      else if (!special && f.id !== 'all') menu = menuFor(f, FOLDER_ACTIONS, actions.folderAction, state.folderMenu === f.id);
+      else if (!special && f.id !== 'all') menu = menuFor(f, isDesktop || viewOnly ? FOLDER_ACTIONS : FOLDER_ACTIONS_TOUCH, actions.folderAction, state.folderMenu === f.id);
+      // A folder the person can only view stays where it is (Apple Notes: only the owner moves a shared folder)
+      const folderDrag = !special && !f.virtual && !viewOnly && isDesktop && state.renaming !== f.id;
+      const dropPos = state.drag?.folderId && state.drag.over === f.id ? state.drag.pos : null;
       rows.push(
         <NavRow
           key={f.id}
@@ -463,10 +534,20 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
           depth={depth}
           selected={isSelectedFolder(f.id)}
           expanded={special || hasContent ? isOpen : undefined}
-          onPress={() => actions.pressFolder(f, special)}
+          onPress={() => { if (drag.justDropped()) return; actions.pressFolder(f, special); }}
           menu={menu}
-          className={cx(state.drag && viewOnly && 'is-drag-disabled', state.drag?.over === f.id && 'is-drop-target')}
-          rowProps={!special && !f.virtual ? { 'data-drop-folder': f.id, 'data-view-only': viewOnly ? 'true' : undefined } : undefined}
+          className={cx(
+            state.drag && viewOnly && 'is-drag-disabled',
+            state.drag?.over === f.id && (!state.drag.folderId || dropPos === 'into') && 'is-drop-target',
+            dropPos && dropPos !== 'into' && `is-drop-${dropPos}`,
+            folderDrag && 'is-draggable',
+            state.drag?.folderId === f.id && 'is-drag-source',
+          )}
+          rowProps={!special && !f.virtual ? {
+            'data-drop-folder': f.id,
+            'data-view-only': viewOnly ? 'true' : undefined,
+            ...(folderDrag ? { onPointerDownCapture: (e) => drag.startFolder(e, f) } : {}),
+          } : undefined}
         />,
       );
     }
@@ -710,14 +791,14 @@ function TopBar({ ws }) {
           </>
         )}
         {/* Copilot and the ⋯ view menu (Rich text / Markdown) are on hold for the next version */}
-        {/* 22.2: the avatar opens Settings and Sign out */}
-        <AvatarMenu
+        {/* 22.2: the avatar opens Settings and Sign out. Settings on tablet and mobile has nothing on the right (Marcin, Dec 15) */}
+        {!(state.page === 'settings' && !isDesktop) && <AvatarMenu
           isDesktop={isDesktop}
           defaultOpen={state.avatarMenu}
           onSettings={actions.openSettings}
           onSignOut={actions.signOut}
           onSheet={() => set({ sheet: { label: 'Account', items: ACCOUNT_ACTIONS, onAction: (k) => (k === 'settings' ? actions.openSettings() : actions.signOut()) } })}
-        />
+        />}
       </div>
     </header>
   );
@@ -778,6 +859,8 @@ function NoteView({ ws }) {
               cursors={state.cursors}
               highlight={state.changeHighlight}
               readOnly={!!state.viewOnly}
+              editing={state.editing}
+              onEditing={() => { if (!state.editing) set({ editing: true }); }}
               onReadOnly={() => set({ snackbar: { kind: 'info', text: 'This note is read-only.', action: { id: 'request-access', label: 'Request access' } } })}
             />
           )}
@@ -857,6 +940,9 @@ export function Workspace({ initial = {}, go }) {
       force: null,
       workspaceName: null,
       members: workspaceMembers,
+      // The formatting toolbar shows while the note is edited: from a click in its text until another note opens.
+      // Scenarios show the editing state unless they say otherwise (6.x: the note just opened)
+      editing: true,
       ...rest,
       folders,
       special,
@@ -873,7 +959,7 @@ export function Workspace({ initial = {}, go }) {
 
   const actions = useMemo(() => ({
     openNote(id) {
-      set({ noteId: id, page: null, wsPanel: null, activity: null, changeHighlight: null, drawerOpen: false, force: null, selectedFolder: null, folderView: null, select: null, styleMenuOpen: false, editor: null });
+      set({ noteId: id, editing: false, page: null, wsPanel: null, activity: null, changeHighlight: null, drawerOpen: false, force: null, selectedFolder: null, folderView: null, select: null, styleMenuOpen: false, editor: null });
     },
     // A folder row: opens or closes it and marks it; an empty special folder shows its empty state (5.3, 5.4)
     pressFolder(f, special) {
@@ -930,6 +1016,7 @@ export function Workspace({ initial = {}, go }) {
       set((s) => ({
         recent: [id, ...s.recent].slice(0, 5),
         noteId: id,
+        editing: true, // a new note opens with the caret in it
         drawerOpen: false,
         folderView: null,
         selectedFolder: null,
@@ -960,9 +1047,30 @@ export function Workspace({ initial = {}, go }) {
         special: dropNote(s.special, id).map((f) => (f.id === to ? { ...f, notes: [id, ...(f.notes || [])] } : f)),
       }));
     },
+    // Moves a folder, as in Apple Notes: onto a folder it becomes its last subfolder, between two folders it changes
+    // the order; target null puts it at the end of the top level. Notes keep their folder.
+    moveFolder(id, target, pos = 'into') {
+      set((s) => {
+        let node = null;
+        const take = (list) => list.flatMap((f) => (f.id === id ? ((node = f), []) : [f.children ? { ...f, children: take(f.children) } : f]));
+        const rest = take(s.folders);
+        if (!node) return {};
+        const put = (list) => {
+          const i = pos === 'into' ? -1 : list.findIndex((f) => f.id === target);
+          if (i >= 0) { const c = [...list]; c.splice(pos === 'before' ? i : i + 1, 0, node); return c; }
+          return list.map((f) => (f.id === target ? { ...f, children: [...(f.children || []), node] } : f.children ? { ...f, children: put(f.children) } : f));
+        };
+        return {
+          folders: target == null ? [...rest, node] : put(rest),
+          expanded: pos === 'into' && target ? [...new Set([...s.expanded, target])] : s.expanded,
+          move: null,
+          snackbar: 'Folder has been moved',
+        };
+      });
+    },
     // Moves a note to another regular folder (15.3, 15.6)
     relocateNote(id, to) {
-      setNotes((n) => ({ ...n, [id]: { ...n[id], folder: to } }));
+      setNotes((n) => ({ ...n, [id]: { ...n[id], folder: to, from: undefined } }));
       set((s) => ({ folders: mapTree(dropNote(s.folders, id), to, (f) => ({ ...f, notes: [id, ...(f.notes || [])] })), special: dropNote(s.special, id) }));
     },
     // A drop (desktop) or a pick in the Move sheet (touch). A move that changes who can open the note asks first (15.8).
@@ -1005,6 +1113,7 @@ export function Workspace({ initial = {}, go }) {
     noteAction(key, note) {
       if (key === 'rename') set({ renamingNote: note.id });
       if (key === 'move') set({ move: { noteId: note.id } });
+      if (key === 'restore') actions.restoreNote(note.id);
       if (key === 'share') set({ share: {} });
       if (key === 'archive') actions.moveNote(note.id, 'archive');
       if (key === 'delete') actions.moveNote(note.id, 'trash');
@@ -1013,6 +1122,7 @@ export function Workspace({ initial = {}, go }) {
       if (key === 'new-note') actions.newNote(folder.id);
       if (key === 'add-subfolder') actions.startNewFolder(folder.id);
       if (key === 'rename') set({ renaming: folder.id });
+      if (key === 'move') set({ move: { folderId: folder.id } });
       if (key === 'delete') actions.deleteFolder(folder.id);
     },
     replayTour() { set({ onboarding: 'intro' }); },
@@ -1053,7 +1163,7 @@ export function Workspace({ initial = {}, go }) {
     }
     if (kind === 'note') {
       const n = notes[id];
-      if (n) set({ sheet: { label: `${n.title} actions`, items: OPEN_NOTE_ACTIONS, onAction: (key) => actions.noteAction(key, { id, name: n.title }) } });
+      if (n) set({ sheet: { label: `${n.title} actions`, items: n.folder === 'trash' ? TRASH_NOTE_ACTIONS : OPEN_NOTE_ACTIONS, onAction: (key) => actions.noteAction(key, { id, name: n.title }) } });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -1146,7 +1256,8 @@ export function Workspace({ initial = {}, go }) {
           move={state.move}
           note={state.move && notes[state.move.noteId]}
           folders={state.folders}
-          onPick={(f) => actions.requestMove(state.move.noteId, f.id, 'sheet')}
+          folder={state.move?.folderId ? { id: state.move.folderId, name: tree[state.move.folderId]?.node.name, parent: tree[state.move.folderId]?.path.at(-2)?.id || null } : null}
+          onPick={(f) => (state.move.folderId ? actions.moveFolder(state.move.folderId, f.id, 'into') : actions.requestMove(state.move.noteId, f.id, 'sheet'))}
           onClose={() => set({ move: null })}
         />
       )}
