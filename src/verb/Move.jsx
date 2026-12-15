@@ -25,7 +25,7 @@ export function Snackbar({ text, onClose }) {
         <div className="vn-snackbar motion-enter-fade">
           <Icon name="check-circle" size={20} />
           <span className="vn-snackbar-text">{text}</span>
-          <Button aria-label="Close" className={(s) => cx('vn-snackbar-close', 'motion-feedback-hover', focusRing(s))} onPress={onClose}>
+          <Button aria-label="Dismiss" className={(s) => cx('vn-snackbar-close', 'motion-feedback-hover', focusRing(s))} onPress={onClose}>
             <Icon name="close" />
           </Button>
         </div>

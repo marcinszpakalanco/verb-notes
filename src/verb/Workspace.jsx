@@ -295,7 +295,7 @@ function useNoteDrag(ws) {
   useEffect(() => () => pending.current?.stop(), []);
   return {
     justDropped: () => Date.now() - dropped.current < 300,
-    start(e, id, note) {
+    start(e, id, note, from = 'tree') {
       if (e.button !== 0 || e.pointerType !== 'mouse' || e.target.closest('.vn-row-more')) return;
       const row = e.currentTarget.getBoundingClientRect();
       const x0 = e.clientX;
@@ -310,7 +310,7 @@ function useNoteDrag(ws) {
       const move = (ev) => {
         if (!lifted && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 4) return;
         lifted = true;
-        set({ drag: { noteId: id, title: note.title, x: ev.clientX, y: ev.clientY, dx: x0 - row.left, dy: y0 - row.top, w: row.width, over: target(ev.clientX, ev.clientY) } });
+        set({ drag: { noteId: id, from, title: note.title, x: ev.clientX, y: ev.clientY, dx: x0 - row.left, dy: y0 - row.top, w: row.width, over: target(ev.clientX, ev.clientY) } });
       };
       const stop = () => {
         window.removeEventListener('pointermove', move);
@@ -381,6 +381,8 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
   // what the main area shows
   const isSelectedFolder = (id) => !openNote && state.selectedFolder === id;
   const drag = useNoteDrag(ws);
+  // A note can be dragged on desktop when it is in a regular folder, from the tree or from Recent
+  const canDrag = (note) => isDesktop && tree[note.folder] && !tree[note.folder].path[0].icon && !tree[note.folder].node.virtual;
   const longPress = useNoteLongPress(ws);
 
   // The tree scrolls and fades out at its bottom edge when it is longer than the space (5.5)
@@ -408,8 +410,8 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
     }
     const inTrash = note.folder === 'trash';
     // Notes in regular folders can be dragged to another folder on desktop (15.0 to 15.4)
-    const draggable = isDesktop && !inTrash && tree[note.folder] && !tree[note.folder].path[0].icon && !tree[note.folder].node.virtual;
-    const dragged = state.drag?.noteId === id;
+    const draggable = canDrag(note);
+    const dragged = state.drag?.noteId === id && (state.drag.from || 'tree') === 'tree';
     return (
       <NavRow
         key={id}
@@ -515,15 +517,19 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
                 {state.recent.map((id) => {
                   if (state.renamingNote === id) return noteRow(id, 0);
                   const note = notes[id];
+                  // Recent notes move like tree notes (15): dragged on desktop, Move on touch. The note stays in Recent.
+                  const draggable = canDrag(note);
+                  const dragged = state.drag?.noteId === id && state.drag.from === 'recent';
                   return (
                     <NavRow
                       key={id}
                       icon="file"
                       label={note.title}
                       selected={state.noteId === id}
-                      rowProps={!isDesktop ? longPress.props(id) : undefined}
-                      onPress={() => { if (longPress.fired()) return; actions.openNote(id); }}
-                      menu={menuFor({ id, name: note.title }, NOTE_ACTIONS, actions.noteAction, state.noteMenu === id)}
+                      className={cx(draggable && 'is-draggable', dragged && (state.drag.lifted === false ? 'is-hovered' : 'is-drag-source'))}
+                      rowProps={draggable ? { onPointerDownCapture: (e) => drag.start(e, id, note, 'recent') } : (!isDesktop ? longPress.props(id) : undefined)}
+                      onPress={() => { if (drag.justDropped() || longPress.fired()) return; actions.openNote(id); }}
+                      menu={menuFor({ id, name: note.title }, isDesktop ? NOTE_ACTIONS : NOTE_ACTIONS_TOUCH, actions.noteAction, state.noteMenu === id)}
                     />
                   );
                 })}
