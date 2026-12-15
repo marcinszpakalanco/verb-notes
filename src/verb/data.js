@@ -399,8 +399,8 @@ export const presenceSets = {
 // 15.8: who loses or lowers access when Due diligence - NovaTech moves from Due diligence to Deal notes
 export const moveWarnings = {
   'due-diligence>deal-notes': [
-    { name: 'Robert Fox', avatar: avatarJohn, sub: 'Editor from Due diligence', before: 'Editor', after: 'No access' },
+    { name: 'Jerome Bell', avatar: personJerome, sub: 'Editor from Due diligence', before: 'Editor', after: 'No access' },
     { name: 'Arlene McCoy', avatar: personArleneShare, sub: 'Viewer from Due diligence', before: 'Viewer', after: 'No access' },
-    { name: 'Brooklyn Simmons', avatar: personBrooklyn, sub: 'Editor now, Viewer in Deal notes', before: 'Editor', after: 'Viewer' },
+    { name: 'Brooklyn Simmons', avatar: personBrooklyn, sub: 'Owner now, Viewer in Deal notes', before: 'Owner', after: 'Viewer' }, // the folder's owner (16)
   ],
 };

@@ -138,11 +138,11 @@ const STATES = {
   'move-sheet': { ...NOVATECH, move: { noteId: 'due-diligence' } }, // 15.6
   'move-sheet-expanded': { ...NOVATECH, move: { noteId: 'due-diligence', expanded: ['deal-notes'] } }, // 15.7
   'move-warning': { ...NOVATECH, move: { noteId: 'due-diligence' }, moveWarn: { noteId: 'due-diligence', to: 'deal-notes', toName: 'Deal notes', people: moveWarnings['due-diligence>deal-notes'], via: 'auto' } }, // 15.8
-  // 17.0 People editing together: colours are the Figma badge colours
+  // 17.0 People editing together: the note's collaborators; colours are the Figma badge colours
   'collab-cursors': { noteId: 'series-a', cursors: [
-    { name: 'Adam Blazy', color: 'var(--vn-cursor-violet)', after: 'Pro-rata rights for all investors above $250K' },
-    { name: 'Lukasz Nosek', color: 'var(--vn-cursor-turquoise)', after: 'Anti-dilution' },
-    { name: 'Marcin Szpak', color: 'var(--vn-cursor-pumpkin)', after: 'partial release at milestones' },
+    { name: 'Andrew Miles', color: 'var(--vn-cursor-violet)', after: 'Pro-rata rights for all investors above $250K' },
+    { name: 'Kasia Nowak', color: 'var(--vn-cursor-turquoise)', after: 'Anti-dilution' },
+    { name: 'Tom Reed', color: 'var(--vn-cursor-pumpkin)', after: 'partial release at milestones' },
   ] },
   'presence-card': { ...newNote(['Sample header', WRITING, 'Please review']), presence: 'five', presenceUi: { card: 'Jerome Bell' } }, // 18.2
   'edge-all-styles': { noteId: 'edge-styles', addTo: { folder: 'templates', note: 'edge-styles' } },
