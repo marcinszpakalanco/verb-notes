@@ -612,6 +612,7 @@
   .vn-row.is-selected.has-menu .vn-row-button { background: var(--vn-opacity-04); }
   .vn-row.is-selected .vn-row-more { opacity: 1; }
   .vn-row.is-selected.has-menu .vn-row-count { visibility: hidden; }
+  .vn-row.is-selected.has-menu .vn-row-label { padding-right: var(--size-24); } /* the label ends before the more button */
 }
 /* Tablet: the workspace area is 184 wide and the date with the avatars sits in the middle of the space between it and the
    actions (the top rail is space-between in Figma) */

@@ -150,16 +150,11 @@ const NOTE_ACTIONS = [
   { id: 'archive', label: 'Archive', icon: 'archive' },
   { id: 'delete', label: 'Delete', icon: 'trash', danger: true },
 ];
-// Notes on touch: Move opens the folder picker (15.6), as there is no drag and drop
-const NOTE_ACTIONS_TOUCH = [
-  { id: 'rename', label: 'Rename', icon: 'edit' },
-  { id: 'move', label: 'Move', icon: 'sheet-move' },
-  { id: 'archive', label: 'Archive', icon: 'archive' },
-  { id: 'delete', label: 'Delete', icon: 'trash', danger: true },
-];
-// The actions sheet of an open note on touch (15.5)
+// The actions sheet of a note on touch (15.5): the same from its ⋮ and from a long press, in a folder or in Recent.
+// Move opens the folder picker (15.6), as a finger has no drag and drop.
 const OPEN_NOTE_ACTIONS = [
   { id: 'share', label: 'Share', icon: 'sheet-share' },
+  { id: 'rename', label: 'Rename', icon: 'sheet-rename' },
   { id: 'move', label: 'Move', icon: 'sheet-move' },
   { id: 'export', label: 'Export', icon: 'sheet-export' },
   { id: 'archive', label: 'Archive', icon: 'sheet-archive' },
@@ -433,7 +428,7 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
         // Capture phase: the row's Button stops pointerdown from bubbling
         rowProps={draggable || (!isDesktop && !inTrash) ? pressProps(id, note, 'tree', draggable) : undefined}
         onPress={() => { if (drag.justDropped() || longPress.fired()) return; actions.openNote(id, { fromTree: true }); }}
-        menu={inTrash ? null : menuFor({ id, name: note.title }, isDesktop ? NOTE_ACTIONS : NOTE_ACTIONS_TOUCH, actions.noteAction, state.noteMenu === id)}
+        menu={inTrash ? null : menuFor({ id, name: note.title }, isDesktop ? NOTE_ACTIONS : OPEN_NOTE_ACTIONS, actions.noteAction, state.noteMenu === id)}
       />
     );
   };
@@ -536,10 +531,10 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
                       icon="file"
                       label={note.title}
                       selected={state.noteId === id}
-                      className={cx(draggable && 'is-draggable', dragged && (state.drag.lifted === false ? 'is-hovered' : 'is-drag-source'))}
+                      className={cx(draggable && 'is-draggable', dragged && (state.drag.lifted === false ? 'is-hovered' : 'is-drag-source'), state.force === `recent:${id}` && 'is-hovered')}
                       rowProps={pressProps(id, note, 'recent', draggable)}
                       onPress={() => { if (drag.justDropped() || longPress.fired()) return; actions.openNote(id); }}
-                      menu={menuFor({ id, name: note.title }, isDesktop ? NOTE_ACTIONS : NOTE_ACTIONS_TOUCH, actions.noteAction, state.noteMenu === id)}
+                      menu={menuFor({ id, name: note.title }, isDesktop ? NOTE_ACTIONS : OPEN_NOTE_ACTIONS, actions.noteAction, state.noteMenu === id)}
                     />
                   );
                 })}

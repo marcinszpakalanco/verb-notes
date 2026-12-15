@@ -134,7 +134,7 @@ const STATES = {
   'move-over': { ...PITCH, drag: { noteId: 'pitch-2', title: 'Pitch feedback from Andrew', x: 196, y: 360, dx: 122, dy: 22, w: 208, over: 'deal-notes' } }, // 15.2
   'move-done': { ...PITCH, relocated: { note: 'pitch-2', to: 'deal-notes' }, snackbar: 'Note has been moved' }, // 15.3
   'move-over-view-only': { ...PITCH, drag: { noteId: 'pitch-2', title: 'Pitch feedback from Andrew', x: 196, y: 616, dx: 122, dy: 22, w: 208, over: null } }, // 15.4
-  'move-actions': { ...NOVATECH, openSheet: 'note:due-diligence' }, // 15.5
+  'move-actions': { ...NOVATECH, drawerOpen: true, force: 'recent:due-diligence', openSheet: 'note:due-diligence' }, // 15.5: a long press on the note in Recent
   'move-sheet': { ...NOVATECH, move: { noteId: 'due-diligence' } }, // 15.6
   'move-sheet-expanded': { ...NOVATECH, move: { noteId: 'due-diligence', expanded: ['deal-notes'] } }, // 15.7
   'move-warning': { ...NOVATECH, move: { noteId: 'due-diligence' }, moveWarn: { noteId: 'due-diligence', to: 'deal-notes', toName: 'Deal notes', people: moveWarnings['due-diligence>deal-notes'], via: 'auto' } }, // 15.8
