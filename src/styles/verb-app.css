@@ -425,7 +425,7 @@
 .vn-crumb { min-width: var(--size-32); max-width: var(--size-160); overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
 .vn-crumb-sep { flex: none; }
 /* Tablet and mobile: above the title (6.0.a, 6.0.b) */
-.vn-breadcrumbs--note { justify-content: center; flex-wrap: wrap; margin-bottom: var(--gap-8); }
+.vn-breadcrumbs--note { justify-content: flex-start; flex-wrap: wrap; margin-bottom: var(--gap-8); } /* left, in line with the text (Figma 6.0.a, 6.0.b at x 20) */
 
 /* ---------- Banner of a special folder (5.0 to 5.4) ---------- */
 .vn-banner {
@@ -1104,6 +1104,8 @@ body.vn-is-dragging, body.vn-is-dragging * { cursor: grabbing !important; user-s
    (Marcin, Dec 15). frame-bottom is the bar plus its 8 px margin. */
 @media (max-width: 767px) {
   :root[data-frame="browser"] .vn-editor-toolbar { bottom: calc(var(--gap-12) + var(--frame-bottom)); }
+  /* A short note: the toolbar rests at the end of the note, so the end has the same 12 px */
+  :root[data-frame="browser"] .vn-note-content { padding-bottom: calc(var(--gap-12) + var(--frame-bottom)); }
 }
 
 /* ───────── 22, 23. Settings and workspace settings ───────── */
