@@ -1031,3 +1031,6 @@ body.vn-is-dragging, body.vn-is-dragging * { cursor: grabbing !important; user-s
 /* The viewers list scrolls and takes focus (18.1) */
 .vn-viewers-list:focus { outline: none; }
 .vn-viewers-list:focus-visible { box-shadow: inset 0 0 0 2px var(--color-stroke-focus-neutral); }
+
+/* Touch: a long press on a note opens its actions (15.5), so the system callout and text selection stay out of the way */
+.vn-sidebar--drawer .vn-row { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }

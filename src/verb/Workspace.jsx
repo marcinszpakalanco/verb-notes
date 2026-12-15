@@ -335,6 +335,41 @@ function useNoteDrag(ws) {
   };
 }
 
+// Touch: a long press on a note opens its actions sheet (15.5), as in Apple Notes. The ⋮ next to the note stays as the
+// visible way to its actions. The press that follows a long press does not open the note.
+function useNoteLongPress(ws) {
+  const { set, actions, notes } = ws;
+  const timer = useRef(null);
+  const fired = useRef(0);
+  return {
+    fired: () => Date.now() - fired.current < 700,
+    props: (id) => ({
+      onPointerDownCapture: (e) => {
+        if (e.pointerType !== 'touch' || e.target.closest('.vn-row-more')) return;
+        const x0 = e.clientX;
+        const y0 = e.clientY;
+        const cancel = () => {
+          clearTimeout(timer.current);
+          window.removeEventListener('pointermove', move);
+          window.removeEventListener('pointerup', cancel);
+          window.removeEventListener('pointercancel', cancel);
+        };
+        const move = (ev) => { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 8) cancel(); };
+        timer.current = setTimeout(() => {
+          cancel();
+          fired.current = Date.now();
+          const n = notes[id];
+          set({ sheet: { label: `${n.title} actions`, items: OPEN_NOTE_ACTIONS, onAction: (key) => actions.noteAction(key, { id, name: n.title }) } });
+        }, 500);
+        window.addEventListener('pointermove', move);
+        window.addEventListener('pointerup', cancel);
+        window.addEventListener('pointercancel', cancel);
+      },
+      onContextMenu: (e) => e.preventDefault(),
+    }),
+  };
+}
+
 function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
   const { state, set, actions, isDesktop, tree, notes } = ws;
   const [foldersHover, setFoldersHover] = useState(false);
@@ -346,6 +381,7 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
   // what the main area shows
   const isSelectedFolder = (id) => !openNote && state.selectedFolder === id;
   const drag = useNoteDrag(ws);
+  const longPress = useNoteLongPress(ws);
 
   // The tree scrolls and fades out at its bottom edge when it is longer than the space (5.5)
   useEffect(() => {
@@ -383,8 +419,8 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
         selected={state.noteId === id}
         className={cx(draggable && 'is-draggable', dragged && (state.drag.lifted === false ? 'is-hovered' : 'is-drag-source'), state.force === `note:${id}` && 'is-hovered')}
         // Capture phase: the row's Button stops pointerdown from bubbling
-        rowProps={draggable ? { onPointerDownCapture: (e) => drag.start(e, id, note) } : undefined}
-        onPress={() => { if (drag.justDropped()) return; actions.openNote(id, { fromTree: true }); }}
+        rowProps={draggable ? { onPointerDownCapture: (e) => drag.start(e, id, note) } : (!isDesktop && !inTrash ? longPress.props(id) : undefined)}
+        onPress={() => { if (drag.justDropped() || longPress.fired()) return; actions.openNote(id, { fromTree: true }); }}
         menu={inTrash ? null : menuFor({ id, name: note.title }, isDesktop ? NOTE_ACTIONS : NOTE_ACTIONS_TOUCH, actions.noteAction, state.noteMenu === id)}
       />
     );
@@ -485,7 +521,8 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
                       icon="file"
                       label={note.title}
                       selected={state.noteId === id}
-                      onPress={() => actions.openNote(id)}
+                      rowProps={!isDesktop ? longPress.props(id) : undefined}
+                      onPress={() => { if (longPress.fired()) return; actions.openNote(id); }}
                       menu={menuFor({ id, name: note.title }, NOTE_ACTIONS, actions.noteAction, state.noteMenu === id)}
                     />
                   );
