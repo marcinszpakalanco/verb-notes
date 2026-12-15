@@ -966,6 +966,7 @@
 /* ── 15. Moving notes ─────────────────────────────────────── */
 :root {
   --vn-drag-preview: #dedede80;          /* the dragged note: #dedede at 50% (15.2) */
+  --vn-drag-blur: 1.9px;                 /* its background blur: Figma 3.8, which is twice the CSS radius */
   --vn-snackbar-success: #dff2e5;        /* Snackbar/bg/success */
   --vn-snackbar-success-border: #00c74124;
   --vn-snackbar-success-icon: #177335;
@@ -995,7 +996,7 @@ body.vn-is-dragging, body.vn-is-dragging * { cursor: grabbing !important; user-s
 /* 15.2: the folder under the note is the drop target: its hover state */
 .vn-row.is-drop-target .vn-row-button { background: var(--vn-opacity-04); color: var(--vn-text-primary); }
 .vn-row.is-drop-target .vn-row-icon { color: var(--vn-text-primary); }
-.vn-drag-preview { position: fixed; z-index: 100; display: flex; align-items: center; gap: var(--gap-8); box-sizing: border-box; height: var(--size-32); padding: var(--gap-0) var(--gap-4) var(--gap-0) var(--gap-12); border-radius: var(--radius-control-l); background: var(--vn-drag-preview); column-gap: var(--gap-12); color: var(--vn-text-primary); font-size: var(--type-size-14); line-height: var(--type-line-height-18); letter-spacing: var(--vn-tracking-14); pointer-events: none; }
+.vn-drag-preview { position: fixed; z-index: 100; display: flex; align-items: center; gap: var(--gap-8); box-sizing: border-box; height: var(--size-32); padding: var(--gap-0) var(--gap-4) var(--gap-0) var(--gap-12); border-radius: var(--radius-control-l); background: var(--vn-drag-preview); -webkit-backdrop-filter: blur(var(--vn-drag-blur)); backdrop-filter: blur(var(--vn-drag-blur)); column-gap: var(--gap-12); color: var(--vn-text-primary); font-size: var(--type-size-14); line-height: var(--type-line-height-18); letter-spacing: var(--vn-tracking-14); pointer-events: none; }
 .vn-drag-preview .vn-icon:last-child { margin: var(--gap-0) var(--gap-4); }
 
 /* 21. Notifications (and 15.3): the toast, centred over the note area, 16 px under the top bar */
@@ -1098,3 +1099,9 @@ body.vn-is-dragging, body.vn-is-dragging * { cursor: grabbing !important; user-s
 .vn-change { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
 .vn-change-line { position: absolute; background: var(--vn-person-hl); }
 .vn-change-label { position: absolute; height: var(--size-16); padding: 0 var(--gap-6); border-radius: var(--radius-control-s); background: var(--vn-person-label); color: var(--vn-cursor-text); font-size: var(--type-size-10); line-height: var(--size-16); letter-spacing: var(--vn-tracking-10); white-space: nowrap; transform: translateX(-100%); }
+
+/* Mobile in the prototype's browser frame: the text toolbar sits 20 px above the address bar, half the 40 it had
+   (Marcin, Dec 15). frame-bottom is the bar plus its 8 px margin. */
+@media (max-width: 767px) {
+  :root[data-frame="browser"] .vn-editor-toolbar { bottom: calc(var(--gap-12) + var(--frame-bottom)); }
+}

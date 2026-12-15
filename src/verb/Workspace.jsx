@@ -19,7 +19,6 @@ import {
 const cx = (...a) => a.filter(Boolean).join(' ');
 const focusRing = ({ isFocusVisible }) => (isFocusVisible ? 'effect-focus-neutral' : '');
 const RAIL_FOLDERS = 12; // the collapsed rail shows this many folders
-const SPECIAL_TOP_ROWS = 12; // Private longer than this moves the special block to the top (5.7)
 
 // Every note of a folder and its subfolders; All holds every note of the tree
 const notesIn = (f) => [...(f.notes || []), ...(f.children || []).flatMap(notesIn)];
@@ -161,6 +160,7 @@ const OPEN_NOTE_ACTIONS = [
   { id: 'archive', label: 'Archive', icon: 'sheet-archive' },
   { id: 'delete', label: 'Delete', icon: 'sheet-delete', danger: true },
 ];
+const SPECIAL_IDS = ['trash', 'archive', 'shared', 'private'];
 // The Trash row (5.1)
 const TRASH_ACTIONS = [
   { id: 'empty-trash', label: 'Empty trash', icon: 'trash', danger: true },
@@ -479,7 +479,9 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
 
   const specialRows = state.special.flatMap((s) => nodeRows(s, 0, true));
   // Private holding a long tree moves the special block to the top, and the folder tree scrolls out of view (5.2, 5.7)
-  const specialTop = state.expanded.includes('private') && specialRows.length > SPECIAL_TOP_ROWS;
+  // Private expands like Trash and Archive, inside the special block at the bottom (Marcin, Dec 15). The block moving to
+  // the top for a long Private (old 5.7) is gone; a long list scrolls inside the block under the fade.
+  const specialTop = false;
 
   // When Private opens long, the list scrolls so the special block starts at the top; Recent and Folders stay above it,
   // one scroll up (5.7)
@@ -843,7 +845,9 @@ export function Workspace({ initial = {} }) {
         const node = treeRef.current[f.id]?.node || f;
         const has = node.virtual || (node.children?.length || 0) + (node.notes?.length || 0) > 0;
         const open = s.expanded.includes(f.id);
-        const expanded = has || special ? (open ? s.expanded.filter((x) => x !== f.id) : [...s.expanded, f.id]) : s.expanded;
+        // Special folders open one at a time: opening one closes the others (Marcin, Dec 15)
+        const others = special && !open ? SPECIAL_IDS.filter((x) => x !== f.id) : [];
+        const expanded = has || special ? (open ? s.expanded.filter((x) => x !== f.id) : [...s.expanded.filter((x) => !others.includes(x)), f.id]) : s.expanded;
         const empty = !has;
         return { expanded, selectedFolder: f.id, force: null, ...(empty ? { folderView: f.id, noteId: null, drawerOpen: false } : {}) };
       });
@@ -852,7 +856,9 @@ export function Workspace({ initial = {} }) {
     revealFolder(id) {
       set((s) => {
         const path = treeRef.current[id]?.path || [];
-        const expanded = [...new Set([...s.expanded, ...path.map((n) => n.id)])];
+        const top = path[0]?.id;
+        const keep = SPECIAL_IDS.includes(top) ? s.expanded.filter((x) => !SPECIAL_IDS.includes(x) || x === top) : s.expanded;
+        const expanded = [...new Set([...keep, ...path.map((n) => n.id)])];
         return { expanded, selectedFolder: id, sidebar: 'expanded', tooltip: null, drawerOpen: !isDesktopNow() };
       });
     },
