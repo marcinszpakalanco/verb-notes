@@ -378,7 +378,9 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
   const drag = useNoteDrag(ws);
   // A note in a regular folder can be dragged with a mouse or trackpad, from the tree or from Recent, at any window width
   // (in a narrow window the sidebar is the drawer). A finger uses the long press and Move instead.
-  const canDrag = (note) => tree[note.folder] && !tree[note.folder].path[0].icon && !tree[note.folder].node.virtual;
+  // A note in no folder yet (All) or in Private can be moved into a folder too; notes in Trash, Archive and Shared can't
+  // (they are restored, or belong to someone else).
+  const canDrag = (note) => ['all', 'private'].includes(note.folder) || (tree[note.folder] && !tree[note.folder].path[0].icon && !tree[note.folder].node.virtual);
   const pressProps = (id, note, from, draggable) => {
     const lp = !isDesktop ? longPress.props(id) : null;
     return {
@@ -915,7 +917,7 @@ export function Workspace({ initial = {} }) {
     // Moves a note to another regular folder (15.3, 15.6)
     relocateNote(id, to) {
       setNotes((n) => ({ ...n, [id]: { ...n[id], folder: to } }));
-      set((s) => ({ folders: mapTree(dropNote(s.folders, id), to, (f) => ({ ...f, notes: [id, ...(f.notes || [])] })) }));
+      set((s) => ({ folders: mapTree(dropNote(s.folders, id), to, (f) => ({ ...f, notes: [id, ...(f.notes || [])] })), special: dropNote(s.special, id) }));
     },
     // A drop (desktop) or a pick in the Move sheet (touch). A move that changes who can open the note asks first (15.8).
     requestMove(id, to, via) {
