@@ -29,6 +29,8 @@ function newNote(lines = [], first = 'p', extra = '') {
     addTo: { folder: 'deal-notes', note: 'new' },
   };
 }
+// Section 18 opens the linked due diligence note in Deal notes
+const PRESENCE_NOTE = (() => { const b = dd(LINKED); return { ...b, notes: { 'due-diligence': { ...b.notes['due-diligence'], folder: 'deal-notes' } } }; })();
 // Section 16 opens the note Due diligence - NovaTech in its folder, with the Share pop-up
 const SHARE = { noteId: 'due-diligence', expanded: ['due-diligence'] };
 const SHARE_DIRECT = sharePage.direct;
@@ -120,6 +122,10 @@ const STATES = {
   'share-invite-folder-access': { ...SHARE, share: { toInvite: [{ id: 'arlene', role: 'Editor' }], menu: 'invite:arlene' } }, // 16.10
   'share-direct-higher': { ...SHARE, share: { direct: SHARE_DIRECT.map((d) => (d.id === 'marvin' ? { ...d, role: 'Owner' } : d)) } }, // 16.11
   'share-last-owner': { ...SHARE, share: { folder: sharePage.folder.map((f) => (f.id === 'brooklyn' ? { ...f, role: 'Editor' } : f)), menu: 'page:andrew' } }, // 16.12
+  // 18. Presence: 12 people in the note (18.0, 18.1) and 5 (18.2)
+  'presence-many': { ...PRESENCE_NOTE, presence: 'many', presenceUi: { counterTip: true } }, // 18.0
+  'presence-list': { ...PRESENCE_NOTE, presence: 'many', presenceUi: { list: true } }, // 18.1
+  'presence-card': { ...newNote(['Sample header', WRITING, 'Please review']), presence: 'five', presenceUi: { card: 'Jerome Bell' } }, // 18.2
   'edge-all-styles': { noteId: 'edge-styles', addTo: { folder: 'templates', note: 'edge-styles' } },
   'edge-long-note': { noteId: 'edge-long-note', addTo: { folder: 'deal-fintech', note: 'edge-long-note' } },
   'edge-empty-workspace': { emptyWorkspace: true, recent: [] },

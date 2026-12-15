@@ -450,7 +450,7 @@
 .vn-avatar { position: relative; display: block; flex: none; border: var(--stroke-default) solid var(--vn-border-04); border-radius: var(--radius-control-full); }
 .vn-avatar img { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
 .vn-avatar--20 { width: var(--size-20); height: var(--size-20); margin-right: calc(var(--gap-6) * -1); }
-.vn-avatar--20:last-child { margin-right: var(--gap-0); }
+.vn-avatar--20:last-child, .vn-avatar-button .vn-avatar--20 { margin-right: var(--gap-0); }
 .vn-avatar--32 { width: var(--size-32); height: var(--size-32); }
 .vn-presence-dot { position: absolute; left: calc(var(--gap-2) * -1); bottom: calc(var(--gap-2) * -1); width: var(--size-6); height: var(--size-6); border: var(--stroke-default) solid var(--color-surface-default); border-radius: var(--radius-control-full); background: var(--vn-icon-positive); box-sizing: content-box; }
 
@@ -604,11 +604,21 @@
   .vn-topbar { padding-left: var(--gap-8); }
   .vn-topbar-left { gap: var(--gap-0); }
   .vn-topbar-left .vn-note-meta { margin-left: auto; }
+  /* On touch the presence avatars are 24 and carry no green dot (Figma .a and .b) */
+  .vn-note-meta .vn-avatar--20 { width: var(--size-24); height: var(--size-24); }
+  .vn-note-meta .vn-presence-dot { display: none; }
   .vn-note-content { padding-inline: var(--gap-20); }
   /* On touch the marked row shows its more button (3.4.b) */
   .vn-row.is-selected.has-menu .vn-row-button { background: var(--vn-opacity-04); }
   .vn-row.is-selected .vn-row-more { opacity: 1; }
   .vn-row.is-selected.has-menu .vn-row-count { visibility: hidden; }
+}
+/* Tablet: the workspace area is 184 wide and the date with the avatars sits in the middle of the space between it and the
+   actions (the top rail is space-between in Figma) */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .vn-topbar-left { margin-right: calc(var(--gap-8) * -1); padding-right: var(--gap-0); }
+  .vn-topbar-left .vn-workspace-button--compact { width: var(--vn-tablet-workspace-width); }
+  .vn-topbar-left .vn-note-meta { margin-inline: auto; }
 }
 @media (max-width: 767px) {
   .vn-topbar { padding-right: var(--gap-12); }
@@ -819,6 +829,7 @@
 
 /* ---------- 16. Sharing: the Share pop-up and Folder settings ---------- */
 :root {
+  --vn-tablet-workspace-width: 184px; /* Figma top-rail on tablet: the clickable workspace area */
   --vn-share-width: 540px;             /* 16.0 dialog */
   --vn-share-width-mobile: 350px;      /* 16.0.b */
   --vn-text-disabled: #dcdcdc;         /* Text/Disabled, Icon/Disabled: overridden and locked roles, disabled options */
@@ -904,4 +915,35 @@
   .vn-share { width: min(var(--vn-share-width-mobile), 100%); }
   .vn-share-copy { min-width: var(--vn-share-copy-width-mobile); gap: var(--gap-6); height: var(--size-40); padding: var(--gap-0) var(--gap-12); font-size: var(--type-size-14); line-height: var(--type-line-height-18); letter-spacing: var(--vn-tracking-14); }
   .vn-share-access { font-size: var(--type-size-14); line-height: var(--type-line-height-18); letter-spacing: var(--vn-tracking-14); }
+}
+
+/* ---------- 18. Presence: the counter, the list of everyone here and the name card ---------- */
+:root {
+  --vn-viewers-width: 260px;          /* 18.1 */
+  --vn-viewers-rows: 8;               /* the list scrolls after 8 people */
+  --vn-person-card-width: 240px;      /* 18.2 */
+  --vn-scrollbar-thumb: #cbcbcb;      /* Icon/Quinary: the list's scrollbar */
+}
+.vn-presence { position: relative; display: flex; }
+.vn-avatar-button { position: relative; display: flex; margin-right: calc(var(--gap-6) * -1); padding: var(--gap-0); border: none; border-radius: var(--radius-control-full); background: none; cursor: pointer; }
+.vn-avatar-button:last-child { margin-right: var(--gap-0); }
+.vn-avatar--24 { width: var(--size-24); height: var(--size-24); }
+.vn-avatar--40 { width: var(--size-40); height: var(--size-40); }
+.vn-avatar--initials { display: inline-flex; align-items: center; justify-content: center; background: var(--vn-surface-03); color: var(--vn-text-tertiary); font-size: var(--type-size-12); line-height: var(--type-line-height-16); letter-spacing: var(--vn-tracking-12); }
+/* The counter: the size and shape of an avatar, 2 px after the last one */
+.vn-avatar-counter { display: inline-flex; align-items: center; justify-content: center; width: var(--size-20); height: var(--size-20); margin-left: var(--gap-8); /* the last avatar overlaps by 6 */ padding: var(--gap-0); border: none; border-radius: var(--radius-control-full); background: var(--vn-surface-03); color: var(--vn-text-tertiary); font: inherit; font-size: var(--type-size-12); line-height: var(--type-line-height-16); letter-spacing: var(--vn-tracking-12); cursor: pointer; }
+.vn-viewers { box-sizing: border-box; width: var(--vn-viewers-width); padding: var(--gap-8) var(--gap-0); border: var(--stroke-default) solid var(--vn-border-08); border-radius: var(--radius-control-l); background: var(--color-surface-default); box-shadow: var(--vn-shadow-menu); outline: none; }
+.vn-viewers-inner { outline: none; }
+.vn-viewers-head { margin: var(--gap-0); padding: var(--gap-4) var(--gap-12) var(--gap-8); color: var(--vn-text-secondary); font-size: var(--type-size-14); line-height: var(--type-line-height-18); letter-spacing: var(--vn-tracking-14); }
+.vn-viewers-list { max-height: calc(var(--size-36) * var(--vn-viewers-rows)); margin: var(--gap-0); padding: var(--gap-0); overflow-y: auto; list-style: none; scrollbar-width: thin; scrollbar-color: var(--vn-scrollbar-thumb) transparent; }
+.vn-viewers-list::-webkit-scrollbar { width: var(--size-4); }
+.vn-viewers-list::-webkit-scrollbar-thumb { border-radius: var(--radius-control-full); background: var(--vn-scrollbar-thumb); }
+.vn-viewers-row { display: flex; align-items: center; gap: var(--gap-8); height: var(--size-36); padding: var(--gap-0) var(--gap-12); }
+.vn-viewers-name { overflow: hidden; color: var(--vn-text-primary); font-size: var(--type-size-14); line-height: var(--type-line-height-18); letter-spacing: var(--vn-tracking-14); white-space: nowrap; text-overflow: ellipsis; }
+.vn-viewers-row .vn-avatar--24.vn-avatar--initials { font-size: var(--type-size-12); }
+/* The name card under the avatars, aligned to their right edge, 4 px below (18.2) */
+.vn-person-card { position: absolute; top: calc(100% + var(--gap-4)); right: var(--gap-0); z-index: 30; box-sizing: border-box; display: flex; align-items: center; gap: var(--gap-8); width: var(--vn-person-card-width); padding: calc(var(--gap-16) - var(--stroke-default)); /* 16 to the stroke's inside edge, as in Figma */ border: var(--stroke-default) solid var(--vn-border-08); border-radius: var(--radius-control-l); background: var(--color-surface-default); box-shadow: var(--vn-shadow-menu); pointer-events: none; }
+.vn-person-card-name { overflow: hidden; color: var(--vn-text-secondary); font-size: var(--type-size-16); line-height: var(--type-line-height-20); letter-spacing: var(--vn-tracking-16); white-space: nowrap; text-overflow: ellipsis; }
+@media (max-width: 1023px) {
+  .vn-avatar-counter { width: var(--size-24); height: var(--size-24); font-size: var(--type-size-14); line-height: var(--type-line-height-18); letter-spacing: var(--vn-tracking-14); }
 }

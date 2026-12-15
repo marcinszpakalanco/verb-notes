@@ -151,6 +151,14 @@ export const scenarios = [
     ],
   },
   {
+    group: '18. Presence',
+    items: [
+      { id: 'presence-many', name: 'Many viewers' },
+      { id: 'presence-list', name: 'Viewers list' },
+      { id: 'presence-card', name: 'Avatar hover' },
+    ],
+  },
+  {
     // Not in Figma: content and states that test the layout and the behaviour
     group: 'Edge cases',
     items: [

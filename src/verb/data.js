@@ -374,3 +374,24 @@ export const sharePage = {
   folder: [{ id: 'marvin', role: 'Editor' }, { id: 'jerome', role: 'Editor' }, { id: 'arlene', role: 'Viewer' }, { id: 'brooklyn', role: 'Owner' }],
   longExtra: [{ id: 'esther', role: 'Editor' }, { id: 'cameron', role: 'Viewer' }, { id: 'darrell', role: 'Viewer' }],
 };
+
+// 18. Presence: who has the note open. "many" is 12 people (18.0, 18.1), "five" is 5 others (18.2). You come first, then the
+// rest most recent first, so the top bar shows the first ones after you.
+const presencePeople = {
+  you: { name: 'Andrew Huberman', avatar: personAndrew, you: true },
+  albert: { name: 'Albert Flores', avatar: personAlbert, online: true },
+  jerome: { name: 'Jerome Bell', avatar: personJerome, online: true },
+  marvin: { name: 'Marvin McKinney', avatar: personMarvin },
+  arlene: { name: 'Arlene McCoy', avatar: personArleneShare },
+  brooklyn: { name: 'Brooklyn Simmons', avatar: personBrooklyn },
+  esther: { name: 'Esther Howard', avatar: avatar1 },
+  cameron: { name: 'Cameron Williamson', avatar: avatar2 },
+  darrell: { name: 'Darrell Steward', avatar: avatar3 },
+  jenny: { name: 'Jenny Wilson', avatar: avatar4 },
+  kristin: { name: 'Kristin Watson', avatar: personArlene },
+  wade: { name: 'Wade Warren', initials: 'WW' },
+};
+export const presenceSets = {
+  many: ['you', 'albert', 'jerome', 'marvin', 'arlene', 'brooklyn', 'esther', 'cameron', 'darrell', 'jenny', 'kristin', 'wade'].map((k) => presencePeople[k]),
+  five: ['you', 'albert', 'jerome', 'marvin', 'arlene', 'brooklyn'].map((k) => presencePeople[k]),
+};

@@ -9,8 +9,9 @@ import { Onboarding } from './Onboarding.jsx';
 import { Editor } from './Editor.jsx';
 import { SearchDialog } from './Search.jsx';
 import { ShareDialog } from './Share.jsx';
+import { Presence } from './Presence.jsx';
 import {
-  NOTE_DATE, SPECIAL_COPY, collaborators, edgeNotes, folders as FOLDERS, me, moreFolders, notes as NOTES, recentNotes, specialFolders, workspaces,
+  NOTE_DATE, SPECIAL_COPY, edgeNotes, folders as FOLDERS, me, moreFolders, notes as NOTES, recentNotes, specialFolders, workspaces,
 } from './data.js';
 
 const cx = (...a) => a.filter(Boolean).join(' ');
@@ -478,24 +479,11 @@ function SidebarCollapsed({ ws }) {
   );
 }
 
-function Avatars() {
-  return (
-    <div className="vn-avatars" aria-label={`In this note: ${collaborators.map((c) => c.name).join(', ')}`} role="img">
-      {collaborators.map((c, i) => (
-        <span key={c.name} className="vn-avatar vn-avatar--20" style={{ zIndex: collaborators.length - i }}>
-          <img src={c.avatar} alt="" />
-          {c.online && <span className="vn-presence-dot" aria-hidden="true" />}
-        </span>
-      ))}
-    </div>
-  );
-}
-
-function NoteMeta() {
+function NoteMeta({ state, isDesktop }) {
   return (
     <div className="vn-note-meta">
       <span className="vn-note-date">{NOTE_DATE}</span>
-      <Avatars />
+      <Presence set={state.presence} initial={state.presenceUi} Tip={Tip} isDesktop={isDesktop} />
     </div>
   );
 }
@@ -555,7 +543,7 @@ function TopBar({ ws }) {
         )}
         {isDesktop && <SearchBox onOpen={(q) => set({ search: typeof q === 'string' ? { query: q } : {} })} />}
         {isDesktop && <Breadcrumbs ws={ws} />}
-        {!isMobile && note && <NoteMeta />}
+        {!isMobile && note && <NoteMeta state={state} isDesktop={isDesktop} />}
       </div>
       <div className="vn-topbar-right">
         {/* Below 1024 search is an icon; mobile has the same actions as tablet (Figma, Dec 14) */}
@@ -598,7 +586,7 @@ function NoteView({ ws }) {
       // The fade keeps its opacity after it ends, which stops the text toolbar's background blur: drop it once done
       onAnimationEnd={(e) => { if (e.target === e.currentTarget) e.currentTarget.classList.remove('motion-enter-fade'); }}
     >
-      {isMobile && <NoteMeta />}
+      {isMobile && <NoteMeta state={state} isDesktop={isDesktop} />}
       <div className="vn-note-content">
         {!isDesktop && <Breadcrumbs ws={ws} className="vn-breadcrumbs--note" />}
         {/* 16.4: a viewer's note says so above the title */}
