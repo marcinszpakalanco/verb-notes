@@ -841,6 +841,7 @@
 :root {
   --vn-tablet-workspace-width: 184px; /* Figma top-rail on tablet: the clickable workspace area */
   --vn-share-width: 540px;             /* 16.0 dialog */
+  --vn-share-scroll-max: 472px;          /* the lists of the Share dialog scroll above this height (16.6) */
   --vn-share-width-mobile: 350px;      /* 16.0.b */
   --vn-text-disabled: #dcdcdc;         /* Text/Disabled, Icon/Disabled: overridden and locked roles, disabled options */
   --vn-surface-02: #f3f3f3;            /* Surface/02: an invited person's avatar */
@@ -876,7 +877,8 @@
 .vn-share-suggestion:hover, .vn-share-suggestion:first-child { background: var(--vn-opacity-04); }
 .vn-share-hint { flex: none; margin: var(--gap-0); color: var(--vn-text-tertiary); font-size: var(--type-size-14); line-height: var(--type-line-height-18); letter-spacing: var(--vn-tracking-14); }
 /* The lists scroll under the fixed top (16.6), with a thin bar 2 px right of the rows */
-.vn-share-scroll { display: flex; flex-direction: column; gap: var(--gap-16); min-height: 0; margin-right: calc(var(--gap-6) * -1); padding-right: var(--gap-6); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--vn-border-16) transparent; }
+.vn-share-scroll { display: flex; flex-direction: column; gap: var(--gap-16); min-height: 0; max-height: var(--vn-share-scroll-max); margin-right: calc(var(--gap-6) * -1); padding-right: var(--gap-6); overflow-y: auto; }
+@supports not selector(::-webkit-scrollbar) { .vn-share-scroll { scrollbar-width: thin; scrollbar-color: var(--vn-border-16) transparent; } } /* Chrome ignores the 4 px bar below when scrollbar-width is set */
 .vn-share-scroll::-webkit-scrollbar { width: var(--size-4); }
 .vn-share-scroll::-webkit-scrollbar-thumb { border-radius: var(--radius-control-full); background: var(--vn-border-16); }
 .vn-share-scroll::-webkit-scrollbar-track { margin-block: var(--size-32) var(--gap-24); }
@@ -919,7 +921,7 @@
 .vn-menu-separator--role { margin: var(--gap-2) var(--gap-0); }
 .vn-tip-wrap { display: block; max-width: var(--vn-share-tip-text); white-space: normal; }
 /* 16.4: View only above a viewer's note title */
-.vn-view-only { display: table; margin: var(--gap-0) auto var(--gap-16); padding: var(--gap-2) var(--gap-6); border-radius: var(--radius-control-s); background: var(--vn-opacity-04); color: var(--vn-text-tertiary); font-size: var(--type-size-12); line-height: var(--type-line-height-16); letter-spacing: var(--vn-tracking-12); }
+.vn-view-only { display: table; margin: var(--gap-0) auto calc(var(--gap-16) - var(--type-line-height-18)); /* 16 to the title, less the column gap (16.4) */ padding: var(--gap-2) var(--gap-6); border-radius: var(--radius-control-s); background: var(--vn-opacity-04); color: var(--vn-text-tertiary); font-size: var(--type-size-12); line-height: var(--type-line-height-16); letter-spacing: var(--vn-tracking-12); }
 @media (max-width: 767px) {
   .vn-scrim--share { padding: var(--gap-16) var(--gap-20); }
   .vn-share { width: min(var(--vn-share-width-mobile), 100%); }

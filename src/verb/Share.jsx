@@ -61,7 +61,7 @@ function RoleMenu({ role, inherited, lastOwner, removable, onPick, onRemove, def
         <Menu
           className="vn-menu"
           // Focus starts on the current role (WCAG 2.4.7: the open menu always shows where the keyboard is)
-          autoFocus={disabledKeys.includes(role) ? 'first' : true}
+          autoFocus={defaultOpen ? false : disabledKeys.includes(role) ? 'first' : true} // a scenario's open menu shows no focus ring (16.9)
           selectionMode="single"
           selectedKeys={[role]}
           disabledKeys={disabledKeys}
@@ -344,8 +344,9 @@ export function ShareDialog({ initial = {}, onClose, Tip, isDesktop, isMobile })
             {field}
             {viewer && <p className="vn-share-hint">Only owners can change who has access to this page.</p>}
             {view === 'folder' && <p className="vn-share-hint">Members have access to this folder and its subfolders</p>}
+            {/* To invite stays above the lists; only On this page and From the folder scroll (16.2, 16.6) */}
+            {inviteGroup}
             <div className={cx('vn-share-scroll', initial.long && 'is-long')}>
-              {inviteGroup}
               {view === 'page' ? pageLists : folderLists}
             </div>
           </div>

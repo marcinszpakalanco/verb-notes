@@ -42,7 +42,7 @@ const WITH_INVITED = [...workspaceMembers, { id: 'john.miller@example.com', emai
 const MOVED_NOVATECH = { noteId: 'due-diligence', expanded: ['pitch-prep'], relocated: { note: 'due-diligence', to: 'pitch-prep' } };
 const PRESENCE_NOTE = (() => { const b = dd(LINKED); return { ...b, notes: { 'due-diligence': { ...b.notes['due-diligence'], folder: 'deal-notes' } } }; })();
 // Section 16 opens the note Due diligence - NovaTech in its folder, with the Share pop-up
-const SHARE = { noteId: 'due-diligence', expanded: ['due-diligence'] };
+const SHARE = { editing: false, noteId: 'due-diligence', expanded: ['due-diligence'] };
 const SHARE_DIRECT = sharePage.direct;
 const firstLogin = { editing: false, recent: ['welcome'], noteId: 'welcome' };
 const STATES = {
