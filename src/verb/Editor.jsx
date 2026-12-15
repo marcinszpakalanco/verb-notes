@@ -306,9 +306,31 @@ export function Editor({ note, noteId, onChange, onTour, onOpenNote, notesIndex,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [noteId]);
 
-  // Cmd+Z / Cmd+Shift+Z / Ctrl+Y anywhere in the note (its text, the toolbar, a table handle), not in other fields
   const stepRef = useRef(null);
   stepRef.current = step;
+  // A click or tap on the empty page below the text puts the cursor at the end of the note, as in Apple Notes.
+  // Without it a new note, which is one empty line, could only be typed into by hitting that line.
+  useEffect(() => {
+    const body = wrapRef.current?.closest('.vn-body');
+    if (!body) return undefined;
+    const onDown = (e) => {
+      const ed = ref.current;
+      if (!ed || ed.contains(e.target) || e.target.closest?.('button, a, input, textarea, [role="dialog"], [role="toolbar"], .vn-banner, .vn-note-meta')) return;
+      if (e.clientY < ed.getBoundingClientRect().bottom) return;
+      e.preventDefault();
+      ed.focus();
+      const range = document.createRange();
+      range.selectNodeContents(ed);
+      range.collapse(false);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+    };
+    body.addEventListener('pointerdown', onDown);
+    return () => body.removeEventListener('pointerdown', onDown);
+  }, []);
+  // Cmd+Z / Cmd+Shift+Z / Ctrl+Y anywhere in the note (its text, the toolbar, a table handle), not in other fields
+
   useEffect(() => {
     const onKey = (e) => {
       if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
