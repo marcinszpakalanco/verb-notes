@@ -140,7 +140,6 @@ export function WorkspacePanel({ workspace, members, initial = {}, onClose, onAd
         <h3 id="vn-wsp-details" className="vn-wspanel-title">Details</h3>
         <dl className="vn-details-table">
           <div><dt>Owner</dt><dd><Face person={owner} />{owner.name}</dd></div>
-          <div><dt>Plan</dt><dd><Badge>{workspaceInfo.plan}</Badge></dd></div>
           <div><dt>Last active</dt><dd>{workspaceInfo.lastActive}</dd></div>
         </dl>
       </section>
