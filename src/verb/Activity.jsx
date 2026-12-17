@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Button, Dialog, Heading, Popover } from 'react-aria-components';
+import { Button, Dialog, Heading, OverlayArrow, Popover, Tooltip, TooltipTrigger } from 'react-aria-components';
 import { Icon } from './icons.jsx';
 import { activity } from './data.js';
 
@@ -8,7 +8,9 @@ const focusRing = ({ isFocusVisible }) => (isFocusVisible ? 'effect-focus-neutra
 
 // 19.0: the date in the top bar. Hovering it (desktop) or tapping it (touch) shows who last edited the note and who
 // created it; Activity opens the edit history panel (19.2), the only way to it.
-export function NoteDate({ date, initialOpen, onActivity, isDesktop }) {
+// Dec 16 (6.5): fullDate set: the date is short (no year) and hovering it shows the full date in a tooltip 4 px below;
+// a click or tap still opens the details.
+export function NoteDate({ date, fullDate, initialTip, initialOpen, onActivity, isDesktop }) {
   const ref = useRef(null);
   const [open, setOpen] = useState(false);
   const [byHover, setByHover] = useState(false);
@@ -19,16 +21,15 @@ export function NoteDate({ date, initialOpen, onActivity, isDesktop }) {
     document.fonts?.ready.then(() => { raf = requestAnimationFrame(() => { setByHover(true); setOpen(true); }); });
     return () => cancelAnimationFrame(raf);
   }, [initialOpen]);
-  const hoverOpen = () => { if (!isDesktop) return; clearTimeout(timer.current); timer.current = setTimeout(() => { setByHover(true); setOpen(true); }, 300); };
+  const hoverOpen = () => { if (!isDesktop || fullDate) return; clearTimeout(timer.current); timer.current = setTimeout(() => { setByHover(true); setOpen(true); }, 300); };
   const hoverClose = () => { if (!byHover) { clearTimeout(timer.current); return; } clearTimeout(timer.current); timer.current = setTimeout(() => setOpen(false), 200); };
   useEffect(() => () => clearTimeout(timer.current), []);
   const { edited, created } = activity.details;
-  return (
-    <>
+  const button = (
       <Button
         ref={ref}
         className={(s) => cx('vn-note-date', 'vn-note-date-button', focusRing(s))}
-        aria-label={`${date}, edited by ${edited.name}. Show details`}
+        aria-label={`${fullDate || date}, edited by ${edited.name}. Show details`}
         aria-expanded={open}
         onPress={() => { clearTimeout(timer.current); setByHover(false); setOpen((o) => !o); }}
         onHoverStart={hoverOpen}
@@ -36,6 +37,20 @@ export function NoteDate({ date, initialOpen, onActivity, isDesktop }) {
       >
         {date}
       </Button>
+  );
+  return (
+    <>
+      {fullDate ? (
+        <TooltipTrigger delay={500} closeDelay={0} defaultOpen={initialTip}>
+          {button}
+          <Tooltip placement="bottom" offset={4} className="vn-tooltip motion-enter-fade motion-exit-fade">
+            <OverlayArrow className="vn-tooltip-arrow">
+              <svg width={12} height={6} viewBox="0 0 12 6" aria-hidden="true"><path d="M0 6 L6 0 L12 6 Z" /></svg>
+            </OverlayArrow>
+            {fullDate}
+          </Tooltip>
+        </TooltipTrigger>
+      ) : button}
       <Popover
         triggerRef={ref}
         isOpen={open}

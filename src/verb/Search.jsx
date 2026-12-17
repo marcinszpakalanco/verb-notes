@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Checkbox, Dialog, Modal, ModalOverlay } from 'react-aria-components';
 import { Icon } from './icons.jsx';
+import { DEC16 } from './version.js';
 
 const cx = (...a) => a.filter(Boolean).join(' ');
 const focusRing = ({ isFocusVisible }) => (isFocusVisible ? 'effect-focus-neutral' : '');
@@ -145,7 +146,7 @@ export function SearchDialog({ ws, initial = {}, onClose, Tip }) {
       <div className="vn-search-body vn-search-body--empty">
         <div className="vn-search-empty" role="status">
           <p className="vn-search-empty-title">No results</p>
-          <p className="vn-search-empty-hint">We looked in page titles and content. Try fewer words or include archived pages.</p>
+          <p className="vn-search-empty-hint">{DEC16 ? 'We looked in page titles and content. Try fewer words.' : 'We looked in page titles and content. Try fewer words or include archived pages.'}</p>
         </div>
       </div>
     )
@@ -220,7 +221,8 @@ export function SearchDialog({ ws, initial = {}, onClose, Tip }) {
             {!isDesktop && <Button className={(s) => cx('vn-search-cancel', focusRing(s))} onPress={onClose}>Cancel</Button>}
           </div>
           {body}
-          {q && (
+          {/* Dec 16: no Archive folder, so no archived pages to include (14.1) */}
+          {q && !DEC16 && (
             <div className="vn-search-footer">
               <Checkbox isSelected={archived} onChange={setArchived} className={(s) => cx('vn-search-check', focusRing(s))}>
                 <span className="vn-search-check-box" aria-hidden="true">

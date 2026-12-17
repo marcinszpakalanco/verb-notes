@@ -4,6 +4,7 @@ import {
   Tooltip, TooltipTrigger,
 } from 'react-aria-components';
 import { Icon } from './icons.jsx';
+import { DEC16 } from './version.js';
 import { LogoJewel } from './Logo.jsx';
 import { Onboarding } from './Onboarding.jsx';
 import { Editor } from './Editor.jsx';
@@ -14,7 +15,7 @@ import { DragPreview, MoveSheet, MoveWarning, Snackbar } from './Move.jsx';
 import { ActivityPanel, NoteDate } from './Activity.jsx';
 import { AddMemberDialog, AvatarMenu, RemoveMemberDialog, SettingsPage, WorkspacePanel } from './Settings.jsx';
 import {
-  NOTE_DATE, SPECIAL_COPY, edgeNotes, folders as FOLDERS, me, moreFolders, moveWarnings, workspaceInfo, workspaceMembers, notes as NOTES, recentNotes, specialFolders, workspaces,
+  NOTE_DATE, SPECIAL_COPY, dec16Data, edgeNotes, folders as FOLDERS, me, moreFolders, moveWarnings, workspaceInfo, workspaceMembers, notes as NOTES, recentNotes, specialFolders, workspaces,
 } from './data.js';
 
 const cx = (...a) => a.filter(Boolean).join(' ');
@@ -151,7 +152,7 @@ const NOTE_ACTIONS = [
   { id: 'rename', label: 'Rename', icon: 'edit' },
   { id: 'archive', label: 'Archive', icon: 'archive' },
   { id: 'delete', label: 'Delete', icon: 'trash', danger: true },
-];
+].filter((a) => !(DEC16 && a.id === 'archive')); // Dec 16: no Archive folder, so no Archive action (15.5)
 // The actions sheet of a note on touch (15.5): the same from its ⋮ and from a long press, in a folder or in Recent.
 // Move opens the folder picker (15.6), as a finger has no drag and drop.
 const OPEN_NOTE_ACTIONS = [
@@ -161,7 +162,7 @@ const OPEN_NOTE_ACTIONS = [
   { id: 'export', label: 'Export', icon: 'sheet-export' },
   { id: 'archive', label: 'Archive', icon: 'sheet-archive' },
   { id: 'delete', label: 'Delete', icon: 'sheet-delete', danger: true },
-];
+].filter((a) => !(DEC16 && a.id === 'archive'));
 const SPECIAL_IDS = ['trash', 'archive', 'shared', 'private'];
 // A note in Trash: put back where it was, or into another folder
 const TRASH_NOTE_ACTIONS = [
@@ -266,9 +267,9 @@ function NameField({ initial = '', depth = 0, icon = 'folder', label = 'Folder n
 }
 
 // One row of the expanded sidebar ("list: item", navigation text): 32 tall, icon 16, label 14
-function NavRow({ icon, label, count, depth = 0, selected, onPress, menu, expanded, quiet, className, rowProps }) {
-  return (
-    <div className={cx('vn-row', selected && 'is-selected', menu && 'has-menu', quiet && 'is-quiet', className)} style={{ '--depth': depth }} {...rowProps}>
+// tip: a tooltip 4 px right of the row (Dec 16: "Only you can see this" on private folders and notes, 3.8, 3.9)
+function NavRow({ icon, label, count, depth = 0, selected, onPress, menu, expanded, quiet, className, rowProps, tip, tipOpen }) {
+  const button = (
       <Button
         className={(s) => cx('vn-row-button', 'motion-feedback-hover', focusRing(s))}
         onPress={onPress}
@@ -279,10 +280,15 @@ function NavRow({ icon, label, count, depth = 0, selected, onPress, menu, expand
         <span className="vn-row-label">{label}</span>
         {count != null && <span className="vn-row-count" aria-label={`${count} notes`}>{count}</span>}
       </Button>
+  );
+  return (
+    <div className={cx('vn-row', selected && 'is-selected', menu && 'has-menu', quiet && 'is-quiet', className)} style={{ '--depth': depth }} {...rowProps}>
+      {tip ? <Tip label={tip} placement="right" offset={4} defaultOpen={tipOpen}>{button}</Tip> : button}
       {menu}
     </div>
   );
 }
+const PRIVATE_TIP = 'Only you can see this';
 
 // Every node of both trees, by id: the folders and the special folders
 function indexTree(folders, special) {
@@ -440,6 +446,28 @@ function useNoteLongPress(ws) {
   };
 }
 
+// Dec 16 (3.7): the Folders label with a light-grey chevron that opens the sort menu 4 px below it
+const FOLDER_SORTS = [{ id: 'edited', label: 'Last edited' }, { id: 'alpha', label: 'Alphabetical' }];
+function FolderSort({ sort, onSort, defaultOpen }) {
+  return (
+    <MenuTrigger defaultOpen={defaultOpen}>
+      <Button aria-label={`Folders, sorted by ${FOLDER_SORTS.find((x) => x.id === sort).label}. Change sorting`} className={(s) => cx('vn-nav-sort', 'motion-feedback-hover', focusRing(s))}>
+        <span id="vn-folders" className="vn-nav-label">Folders</span>
+        <Icon name="chevron-down-small" />
+      </Button>
+      <Popover placement="bottom start" offset={4} crossOffset={42} /* under the chevron: Folders 40 + 2 (3.7) */ className="vn-menu-popover vn-menu-popover--role vn-menu-popover--sort motion-enter-menu motion-exit-menu">
+        <Menu className="vn-menu" aria-label="Sort folders" autoFocus={defaultOpen ? false : true} selectionMode="single" selectedKeys={[sort]} onAction={(k) => onSort(k)}>
+          {FOLDER_SORTS.map((o) => (
+            <MenuItem key={o.id} id={o.id} textValue={o.label} className={(st) => cx('vn-menu-item', 'vn-menu-item--role', o.id === sort && 'is-current', focusRing(st))}>
+              <span className="vn-role-label">{o.label}</span>
+            </MenuItem>
+          ))}
+        </Menu>
+      </Popover>
+    </MenuTrigger>
+  );
+}
+
 function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
   const { state, set, actions, isDesktop, tree, notes } = ws;
   const [foldersHover, setFoldersHover] = useState(false);
@@ -450,6 +478,17 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
   // With a note open only the note is highlighted, never its folder (6.0, 6.2); a folder is highlighted only when it is
   // what the main area shows
   const isSelectedFolder = (id) => !openNote && state.selectedFolder === id;
+  // Dec 16: a note in a private folder is private too (3.9)
+  const isPrivateNote = (note) => DEC16 && !!tree[note.folder]?.path[0]?.private;
+  // All counts and lists the folders other people can see; private folders keep their own counts (Dec 16, 3.0)
+  const shared = state.folders.filter((f) => !f.private);
+  // Dec 16 sort (3.7): Last edited keeps the order the list has; Alphabetical sorts by name. All stays first, then the
+  // folders other people can see, then the private ones, each group in the chosen order.
+  const sortFolders = (list) => {
+    if (state.folderSort !== 'alpha') return list;
+    const byName = (a, b) => a.name.localeCompare(b.name);
+    return [...list.filter((f) => f.virtual), ...list.filter((f) => !f.virtual && !f.private).sort(byName), ...list.filter((f) => f.private).sort(byName)];
+  };
   const drag = useNoteDrag(ws);
   // A note in a regular folder can be dragged with a mouse or trackpad, from the tree or from Recent, at any window width
   // (in a narrow window the sidebar is the drawer). A finger uses the long press and Move instead.
@@ -496,11 +535,13 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
     return (
       <NavRow
         key={id}
-        icon="file"
+        icon={isPrivateNote(note) ? 'file-locked' : 'file'}
+        tip={isPrivateNote(note) ? PRIVATE_TIP : undefined}
+        tipOpen={state.tooltip === `note:${id}`}
         label={note.title}
         depth={depth}
         selected={state.noteId === id} // the open note uses the Active (selected) row, Trash included
-        className={cx(draggable && 'is-draggable', dragged && (state.drag.lifted === false ? 'is-hovered' : 'is-drag-source'), state.force === `note:${id}` && 'is-hovered')}
+        className={cx(draggable && 'is-draggable', dragged && (state.drag.lifted === false ? 'is-hovered' : 'is-drag-source'), (state.force === `note:${id}` || state.tooltip === `note:${id}`) && 'is-hovered')}
         // Capture phase: the row's Button stops pointerdown from bubbling
         rowProps={pressProps(id, note, 'tree', draggable)}
         onPress={() => { if (drag.justDropped() || longPress.fired()) return; actions.openNote(id, { fromTree: true }); }}
@@ -518,7 +559,7 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
       rows.push(<NameField key={f.id} depth={depth} initial={f.name} onSave={(n) => actions.renameFolder(f.id, n)} onCancel={() => set({ renaming: null })} />);
     } else {
       const hasContent = f.virtual || (f.children?.length || 0) + (f.notes?.length || 0) > 0;
-      const count = special ? null : (f.virtual ? allNotes(state.folders) : notesIn(f)).length || null;
+      const count = special ? null : (f.virtual ? allNotes(shared) : notesIn(f)).length || null;
       let menu = null;
       if (special && f.menu) menu = menuFor(f, TRASH_ACTIONS, actions.trashAction, state.trashMenu, 'button');
       else if (!special && f.id !== 'all') menu = menuFor(f, isDesktop || viewOnly ? FOLDER_ACTIONS : FOLDER_ACTIONS_TOUCH, actions.folderAction, state.folderMenu === f.id);
@@ -528,7 +569,9 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
       rows.push(
         <NavRow
           key={f.id}
-          icon={special ? f.icon : (isOpen && hasContent && !f.virtual ? 'folder-open' : 'folder')}
+          icon={special ? f.icon : f.private ? 'folder-locked' : (isOpen && hasContent && !f.virtual ? 'folder-open' : 'folder')}
+          tip={f.private ? PRIVATE_TIP : undefined}
+          tipOpen={state.tooltip === `folder:${f.id}`}
           label={f.name}
           count={count}
           depth={depth}
@@ -542,6 +585,7 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
             dropPos && dropPos !== 'into' && `is-drop-${dropPos}`,
             folderDrag && 'is-draggable',
             state.drag?.folderId === f.id && 'is-drag-source',
+            state.tooltip === `folder:${f.id}` && 'is-hovered', // a scenario's hovered private folder (3.8)
           )}
           rowProps={!special && !f.virtual ? {
             'data-drop-folder': f.id,
@@ -553,7 +597,7 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
     }
     if (isOpen) {
       (f.children || []).forEach((c) => rows.push(...nodeRows(c, depth + 1, false, viewOnly)));
-      const list = f.virtual ? allNotes(state.folders) : f.notes || [];
+      const list = f.virtual ? allNotes(shared) : f.notes || [];
       // Every note is listed; a long list scrolls under the fade (5.5, 5.6), there is no View more
       list.forEach((id) => rows.push(noteRow(id, depth + 1)));
     }
@@ -646,11 +690,11 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
             </section>}
             <section className="vn-nav-group" aria-labelledby="vn-folders" onPointerEnter={() => setFoldersHover(true)} onPointerLeave={() => setFoldersHover(false)} onFocus={() => setFoldersHover(true)}>
               <div className="vn-nav-label-row">
-                <h2 id="vn-folders" className="vn-nav-label">Folders</h2>
+                {DEC16 ? <FolderSort sort={state.folderSort || 'edited'} onSort={(k) => set({ folderSort: k })} defaultOpen={state.sortMenuOpen} /> : <h2 id="vn-folders" className="vn-nav-label">Folders</h2>}
                 <IconButton icon="plus" label="Add folder" size={20} iconSize={12} square onPress={() => actions.startNewFolder(null)} className={cx('vn-nav-add', showAdd && 'is-visible')} />
               </div>
               <div className="vn-nav-list">
-                {state.folders.flatMap((f) => nodeRows(f, 0, false))}
+                {sortFolders(state.folders).flatMap((f) => nodeRows(f, 0, false))}
                 {state.newFolder && state.newFolder.parent === null && (
                   <NameField key="new-root" onSave={(n) => actions.addFolder(n, null)} onCancel={() => set({ newFolder: null })} />
                 )}
@@ -693,11 +737,14 @@ function SidebarCollapsed({ ws }) {
             </Button>
           </Tip>
         </div>
-        <div className="vn-rail-group" role="group" aria-label="Recent">
+        {state.recent.length > 0 && <div className="vn-rail-group" role="group" aria-label="Recent">
           {state.recent.map((id) => item(`note:${id}`, 'file', notes[id].title, () => actions.openNote(id), state.noteId === id))}
-        </div>
+        </div>}
         <div className="vn-rail-group" role="group" aria-label="Folders">
-          {state.folders.filter((f) => f.inCollapsed !== false).slice(0, RAIL_FOLDERS).map((f) => item(`folder:${f.id}`, 'folder', f.name, () => actions.revealFolder(f.id)))}
+          {state.folders.filter((f) => f.inCollapsed !== false).slice(0, RAIL_FOLDERS).map((f) => (f.private
+            // Dec 16 (4.0, 4.6): a private folder has the lock, and its tooltip says who can see it
+            ? item(`folder:${f.id}`, 'folder-locked', `${f.name} · ${PRIVATE_TIP}`, () => actions.revealFolder(f.id))
+            : item(`folder:${f.id}`, 'folder', f.name, () => actions.revealFolder(f.id))))}
         </div>
         <div className="vn-rail-group vn-rail-group--special" role="group" aria-label="Special folders">
           {state.special.map((s) => item(`special:${s.id}`, s.icon, s.name, () => actions.revealFolder(s.id)))}
@@ -710,7 +757,7 @@ function SidebarCollapsed({ ws }) {
 function NoteMeta({ state, set, isDesktop }) {
   return (
     <div className="vn-note-meta">
-      <NoteDate date={NOTE_DATE} initialOpen={state.detailsOpen} isDesktop={isDesktop} onActivity={() => set({ activity: {} })} />
+      <NoteDate date={DEC16 ? dec16Data.noteDate : NOTE_DATE} fullDate={DEC16 ? NOTE_DATE : null} initialTip={state.dateTip} initialOpen={state.detailsOpen} isDesktop={isDesktop} onActivity={() => set({ activity: {} })} />
       <Presence set={state.presence} initial={state.presenceUi} Tip={Tip} isDesktop={isDesktop} />
     </div>
   );
@@ -752,7 +799,7 @@ function SearchBox({ onOpen }) {
         onFocus={(e) => setFocus(e.target.matches(':focus-visible') ? 'keyboard' : 'pointer')}
         onBlur={() => setFocus(null)}
       />
-      <IconButton icon="filter" label="Filters" size={32} />
+      {!DEC16 && <IconButton icon="filter" label="Filters" size={32} />}
     </div>
   );
 }
@@ -885,6 +932,14 @@ function EmptyState({ icon = 'file32', title = 'Select a note from the sidebar',
 }
 
 // Finds a folder in a tree and returns a new tree changed by fn (fn returns the new folder, or null to remove it)
+// The folders above a note, top first, so the tree can open down to it (Dec 16)
+function openPath(folders, special, noteId, extra = {}, moved = null) {
+  if (!noteId) return [];
+  let folder = moved || (extra[noteId] || NOTES[noteId] || edgeNotes[noteId])?.folder;
+  if (DEC16 && folder === 'private' && noteId === 'welcome') folder = 'drafts';
+  return (indexTree(folders, special)[folder]?.path || []).map((n) => n.id);
+}
+
 function mapTree(list, id, fn) {
   return list.flatMap((f) => {
     if (f.id === id) { const r = fn(f); return r ? [r] : []; }
@@ -909,6 +964,8 @@ export function Workspace({ initial = {}, go }) {
   const { notes: extraNotes, ...rest } = initial;
   const [notes, setNotes] = useState(() => {
     const all = { ...NOTES, ...edgeNotes, ...extraNotes };
+    // Dec 16: the welcome note is in Drafts, a private folder (2.0)
+    if (DEC16 && all.welcome?.folder === 'private') all.welcome = { ...all.welcome, folder: 'drafts' };
     const r = initial.relocated;
     return r ? { ...all, [r.note]: { ...all[r.note], folder: r.to } } : all;
   });
@@ -920,7 +977,9 @@ export function Workspace({ initial = {}, go }) {
     if (rest.relocated) folders = mapTree(dropNote(folders, rest.relocated.note), rest.relocated.to, (f) => ({ ...f, notes: [rest.relocated.note, ...(f.notes || [])] }));
     // A new workspace: no notes, no folders but All
     if (rest.emptyWorkspace) folders = [FOLDERS[0]];
-    const special = specialFolders.map((s) => ({ ...s, ...(rest.emptySpecial?.includes(s.id) || rest.emptyWorkspace ? { notes: [], children: [] } : {}) }));
+    // Dec 16: one folder list, the private folders last; Trash is the only special folder (3.0)
+    else if (DEC16) folders = [...folders, ...dec16Data.privateFolders];
+    const special = (DEC16 ? dec16Data.specialFolders : specialFolders).map((s) => ({ ...s, ...(rest.emptySpecial?.includes(s.id) || rest.emptyWorkspace ? { notes: [], children: [] } : {}) }));
     return {
       workspaceId: 'startups',
       recent: recentNotes,
@@ -946,6 +1005,10 @@ export function Workspace({ initial = {}, go }) {
       ...rest,
       folders,
       special,
+      // Dec 16: no Recent; the open note shows under its folder in the tree, the folders on its path open (2.0, 6.0)
+      // a note pressed in Recent is pressed in the tree instead (15.5)
+      ...(DEC16 && rest.force?.startsWith('recent:') ? { force: `note:${rest.force.slice(7)}` } : {}),
+      ...(DEC16 ? { recent: [], expanded: [...new Set([...(rest.expanded || []), ...openPath(folders, special, rest.noteId, extraNotes, rest.relocated && rest.relocated.note === rest.noteId ? rest.relocated.to : null)])] } : {}),
     };
   });
   const set = (patch) => setState((s) => ({ ...s, ...(typeof patch === 'function' ? patch(s) : patch) }));
@@ -959,6 +1022,10 @@ export function Workspace({ initial = {}, go }) {
 
   const actions = useMemo(() => ({
     openNote(id) {
+      if (DEC16) {
+        const path = (treeRef.current[notesRef.current[id]?.folder]?.path || []).map((n) => n.id);
+        set((s) => ({ expanded: [...new Set([...s.expanded, ...path])] }));
+      }
       set({ noteId: id, editing: false, page: null, wsPanel: null, activity: null, changeHighlight: null, drawerOpen: false, force: null, selectedFolder: null, folderView: null, select: null, styleMenuOpen: false, editor: null });
     },
     // A folder row: opens or closes it and marks it; an empty special folder shows its empty state (5.3, 5.4)

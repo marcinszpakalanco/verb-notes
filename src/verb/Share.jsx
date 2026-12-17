@@ -3,6 +3,7 @@ import {
   Button, Dialog, Heading, Menu, MenuItem, MenuTrigger, Modal, ModalOverlay, Popover, Separator,
 } from 'react-aria-components';
 import { Icon } from './icons.jsx';
+import { DEC16 } from './version.js';
 import { sharePeople, sharePage } from './data.js';
 
 const cx = (...a) => a.filter(Boolean).join(' ');
@@ -197,8 +198,9 @@ export function ShareDialog({ initial = {}, onClose, Tip, isDesktop, isMobile })
     if (viewer) return <span className="vn-share-role is-text">{f.role}</span>;
     const lock = (
       <Button aria-disabled="true" aria-label={`${f.role}, inherited from ${page.folderName}. Change it in the folder settings.`} className={(s) => cx('vn-share-role', 'is-locked', focusRing(s))}>
+        {DEC16 && <Icon name="lock" />}
         {f.role}
-        <Icon name="lock" />
+        {!DEC16 && <Icon name="lock" />}
       </Button>
     );
     return Tip ? <Tip label={<span className="vn-tip-wrap">{`Inherited from ${page.folderName}. Change it in the folder settings.`}</span>} placement="top" offset={10} key={fontsReady ? 'ready' : 'wait'} defaultOpen={fontsReady && initial.tip === f.id}>{lock}</Tip> : lock;

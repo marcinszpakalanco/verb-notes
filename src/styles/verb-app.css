@@ -1307,3 +1307,25 @@ body.vn-is-dragging, body.vn-is-dragging * { cursor: grabbing !important; user-s
 body.vn-is-dragging .vn-nav-group--special { max-height: 50%; }
 /* 15.9: with the line, the folder under the pointer keeps its default state */
 .vn-row:is(.is-drop-before, .is-drop-after) .vn-row-button { background: transparent; }
+
+/* ── Dec 16 (?version=dec16): the Figma page "MVP (new requirements - Dec 16, 2026)" ─────────────────────── */
+:root {
+  --vn-icon-quaternary: #b8b8b8;       /* the sort chevron next to Folders (3.0) */
+  --vn-sort-menu-width: 160px;         /* the sort menu (3.7) */
+}
+/* 3.0, 3.7: Folders and its chevron are one button, 2 apart; the menu opens 4 below */
+.vn-nav-sort { display: inline-flex; align-items: center; gap: var(--gap-2); height: var(--size-20); padding: var(--gap-0); border: none; border-radius: var(--radius-control-s); background: none; font: inherit; cursor: pointer; }
+.vn-nav-sort .vn-nav-label { padding-inline: var(--gap-0); }
+.vn-nav-sort .vn-icon { color: var(--vn-icon-quaternary); }
+.vn-nav-sort[data-hovered] .vn-icon, .vn-nav-sort[data-pressed] .vn-icon { color: var(--vn-icon-tertiary); }
+.vn-menu-popover--role.vn-menu-popover--sort { width: var(--vn-sort-menu-width); }
+/* 22.0, 23.x: 14 shortcuts in zebra rows, label and keys 16/20 in Text/Secondary, keys as wide as their text */
+[data-version="dec16"] .vn-shortcuts-row:nth-child(odd) { background: var(--vn-zebra); }
+[data-version="dec16"] .vn-shortcuts dt { font-size: var(--type-size-16); line-height: var(--type-line-height-20); letter-spacing: var(--vn-tracking-16); }
+[data-version="dec16"] .vn-shortcuts kbd { min-width: 0; padding: var(--gap-0) var(--gap-2); color: var(--vn-text-secondary); font-size: var(--type-size-16); line-height: var(--type-line-height-20); letter-spacing: var(--vn-tracking-16); }
+/* 22.0: the label column is as wide as the longest label, 16 to the field (tablet and desktop) */
+@media (min-width: 768px) {
+  [data-version="dec16"] .vn-settings-fields { display: grid; grid-template-columns: max-content 1fr; align-items: center; column-gap: var(--gap-16); row-gap: var(--gap-24); }
+  [data-version="dec16"] .vn-settings-row { display: contents; }
+  [data-version="dec16"] .vn-settings-label { width: auto; letter-spacing: var(--vn-tracking-16); } /* UI 16 Regular: -0.5, so Full name is 68 wide */
+}

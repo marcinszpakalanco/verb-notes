@@ -1,15 +1,17 @@
+import { DEC16 } from './verb/version.js';
+
 // The prototype and its scenarios. PrototypePanel (press ? on the page) lists them, and every one has its own address: ?screen=<id>.
 // Verb Notes, built 1:1 from the Figma page Design MVP, section "MVP Designs Source of Truth" (file AWuKcEZqrBDdXeVkvniU1c),
 // section by section. Group names follow the Figma sections.
 
 export const prototype = {
-  name: 'Verb Notes',
+  name: DEC16 ? 'Verb Notes (Dec 16)' : 'Verb Notes',
   type: 'web', // a responsive web app: the full window, then 1024, 768 and a phone browser at 390
   address: 'notes.verb.com',
 };
 
 // One entry per screen and per state, named as people say it, in the order of the flow.
-export const scenarios = [
+const base = [
   {
     group: '1. Log in',
     items: [
@@ -233,3 +235,19 @@ export const scenarios = [
     ],
   },
 ];
+
+// ?version=dec16: the Figma page "MVP (new requirements - Dec 16, 2026)". Its new screens join their groups; the screens
+// it removed (Recent, the Private, Shared and Archive folders, archived pages) leave the list.
+const DROPPED_DEC16 = ['sidebar-collapsed-note-tooltip', 'private-expanded', 'private-empty', 'private-long', 'search-archived'];
+const ADDED_DEC16 = {
+  '3. Dashboard: no note open': [
+    { id: 'dashboard-sort-menu', name: 'Folders: sort menu' },
+    { id: 'dashboard-private-hover', name: 'Private folder: hover' },
+    { id: 'dashboard-private-notes', name: 'Private notes in an open folder' },
+  ],
+  '4. Collapsed sidebar': [{ id: 'sidebar-collapsed-private-tooltip', name: 'Sidebar: hover on a private folder' }],
+  '6. Note: open, breadcrumbs': [{ id: 'note-date-hover', name: 'Date: hover shows the year' }],
+};
+export const scenarios = DEC16
+  ? base.map((g) => ({ ...g, items: [...g.items.filter((i) => !DROPPED_DEC16.includes(i.id)), ...(ADDED_DEC16[g.group] || [])] }))
+  : base;

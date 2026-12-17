@@ -303,6 +303,20 @@ export const specialFolders = [
   },
 ];
 
+// Dec 16 (Figma page "MVP (new requirements - Dec 16, 2026)", ?version=dec16): Private, Shared and Archive are no longer
+// special folders. Private notes live in private folders, Drafts and Personal notes, at the end of the one folder list,
+// with a lock on their icons (3.0, 3.8, 3.9). The welcome note is in Drafts (2.0). Trash is the only special folder.
+const D_DRAFTS = filler('drafts', ['Q1 goals', 'Interview questions'], 'drafts');
+const D_PERSONAL = filler('personal', ['Weekly journal', 'Career goals 2027'], 'personal-notes');
+export const dec16Data = {
+  privateFolders: [
+    { id: 'drafts', name: 'Drafts', private: true, notes: ['welcome', ...D_DRAFTS] },
+    { id: 'personal-notes', name: 'Personal notes', private: true, notes: D_PERSONAL },
+  ],
+  specialFolders: specialFolders.filter((s) => s.id === 'trash'),
+  noteDate: '9:41pm Aug 25', // 6.5: time, short month, day; the year is in the tooltip
+};
+
 // What a special folder says in the note area: the banner on an opened note, the banner and empty state when it is empty
 export const SPECIAL_COPY = {
   trash: {

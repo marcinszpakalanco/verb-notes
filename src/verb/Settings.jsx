@@ -4,6 +4,7 @@ import {
   ModalOverlay, Popover, Select, SelectValue,
 } from 'react-aria-components';
 import { Icon } from './icons.jsx';
+import { DEC16 } from './version.js';
 import { LogoJewel } from './Logo.jsx';
 import { me, orgPeople, workspaceInfo } from './data.js';
 
@@ -13,6 +14,14 @@ const focusRing = ({ isFocusVisible }) => (isFocusVisible ? 'effect-focus-neutra
 const SHORTCUTS = [
   ['Heading', ['#', 'space']], ['Bullet list', ['-', 'space']], ['Numbered list', ['1.', 'space']], ['Checklist', ['[ ]', 'space']],
   ['Bold', ['**text**']], ['Italic', ['*text*']], ['Inline code', ['`code`']], ['Mention', ['@']],
+];
+// Dec 16 (APP-3503, 22.0): all 14 shortcuts the editor supports, in zebra rows
+const SHORTCUTS_DEC16 = [
+  ['Heading 1', ['#', 'space']], ['Heading 2', ['##', 'space']], ['Heading 3', ['###', 'space']],
+  ['Bullet list', ['-', 'space']], ['Numbered list', ['1.', 'space']], ['Checklist', ['[ ]', 'space']],
+  ['Quote', ['>', 'space']], ['Divider', ['---']],
+  ['Bold', ['**text**']], ['Italic', ['*text*']], ['Strikethrough', ['~~text~~']],
+  ['Inline code', ['`code`']], ['Code block', ['```', 'Enter']], ['Mention', ['@']],
 ];
 const ROLE_BADGE = { Owner: 'is-owner', Moderator: 'is-moderator', Member: 'is-member', Invited: 'is-invited', Team: 'is-plan' };
 
@@ -62,7 +71,7 @@ export function SettingsPage({ workspace, onWorkspace, onSignOut, isMobile }) {
         <section className="vn-settings-section" aria-labelledby="vn-set-md">
           <h2 id="vn-set-md" className="vn-settings-title">Markdown shortcuts</h2>
           <dl className="vn-shortcuts">
-            {SHORTCUTS.map(([label, keys]) => (
+            {(DEC16 ? SHORTCUTS_DEC16 : SHORTCUTS).map(([label, keys]) => (
               <div key={label} className="vn-shortcuts-row">
                 <dt>{label}</dt>
                 <dd>{keys.map((k) => <kbd key={k}>{k}</kbd>)}</dd>

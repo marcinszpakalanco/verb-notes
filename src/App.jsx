@@ -58,6 +58,12 @@ const STATES = {
   'dashboard-switcher-hover': { force: 'workspace' }, // 3.5
   'dashboard-long-name': { workspaceName: 'Startups Investment Club' }, // 3.6
   // 4. Collapsed sidebar
+  // Dec 16 only (?version=dec16): 3.7, 3.8, 3.9, 4.6, 6.5
+  'dashboard-sort-menu': { sortMenuOpen: true }, // 3.7
+  'dashboard-private-hover': { tooltip: 'folder:drafts' }, // 3.8
+  'dashboard-private-notes': { expanded: ['drafts'], tooltip: 'note:drafts-1' }, // 3.9
+  'sidebar-collapsed-private-tooltip': { sidebar: 'collapsed', noteId: 'q2', tooltip: 'folder:drafts' }, // 4.6
+  'note-date-hover': { noteId: 'series-a', editing: false, dateTip: true }, // 6.5
   'sidebar-collapsed': { sidebar: 'collapsed', noteId: 'q2' }, // 4.0
   'sidebar-collapsed-note-tooltip': { sidebar: 'collapsed', noteId: 'q2', tooltip: 'note:q2' }, // 4.1
   'sidebar-collapsed-folder-tooltip': { sidebar: 'collapsed', noteId: 'q2', tooltip: 'folder:investor-updates' }, // 4.2
