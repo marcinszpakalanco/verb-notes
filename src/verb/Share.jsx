@@ -56,9 +56,9 @@ function RoleMenu({ role, inherited, lastOwner, removable, onPick, onRemove, def
     <MenuTrigger isOpen={open} onOpenChange={(o) => { setOpen(o); onOpenChange?.(o); }}>
       <Button aria-label={label} className={(s) => cx('vn-share-role', 'is-menu', disabled && 'is-overridden', focusRing(s))}>
         {role}
-        <Icon name="chevron-down" />
+        <Icon name="chevron-down" className="motion-feedback-rotate" />
       </Button>
-      <Popover placement={isDesktop ? 'bottom start' : 'bottom end'} offset={4} className="vn-menu-popover vn-menu-popover--role motion-enter-menu motion-exit-menu">
+      <Popover placement={isDesktop ? 'bottom start' : 'bottom end'} offset={4} className="vn-menu-popover vn-menu-popover--role motion-enter-pop motion-exit-pop">
         <Menu
           className="vn-menu"
           // Focus starts on the current role (WCAG 2.4.7: the open menu always shows where the keyboard is)
@@ -254,7 +254,7 @@ export function ShareDialog({ initial = {}, onClose, Tip, isDesktop, isMobile })
               <span className="vn-share-sub">{inh ? `Has ${inh} from ${page.folderName}` : p.email}</span>
             </span>
             {roleCell(t, { inherited: inh, scope: 'invite' })}
-            <Button aria-label={`Remove ${p.name} from the invite`} className={(s) => cx('vn-icon-button', 'vn-icon-button--40', 'vn-share-unpick', 'motion-feedback-hover', focusRing(s))} onPress={() => setToInvite((l) => l.filter((x) => x.id !== t.id))}>
+            <Button aria-label={`Remove ${p.name} from the invite`} className={(s) => cx('vn-icon-button', 'vn-icon-button--40', 'vn-share-unpick', 'motion-feedback-hover', 'motion-feedback-press', focusRing(s))} onPress={() => setToInvite((l) => l.filter((x) => x.id !== t.id))}>
               <Icon name="close" />
             </Button>
           </li>
@@ -287,7 +287,7 @@ export function ShareDialog({ initial = {}, onClose, Tip, isDesktop, isMobile })
       <Group
         label={`From ${page.folderName}`}
         action={(
-          <Button className={(s) => cx('vn-share-folder-settings', 'motion-feedback-hover', focusRing(s))} onPress={() => { setView('folder'); setToInvite([]); setQuery(''); }}>
+          <Button className={(s) => cx('vn-share-folder-settings', 'motion-feedback-hover', 'motion-feedback-press', focusRing(s))} onPress={() => { setView('folder'); setToInvite([]); setQuery(''); }}>
             <Icon name="settings" />
             Folder settings
           </Button>
@@ -331,13 +331,13 @@ export function ShareDialog({ initial = {}, onClose, Tip, isDesktop, isMobile })
         <Dialog className="vn-share-inner" aria-label={view === 'page' ? 'Share Due diligence - NovaTech' : `Folder settings: ${page.folderName}`}>
           <div className="vn-dialog-top vn-dialog-top--link">
             <Heading slot="title" className="vn-dialog-title">{title}</Heading>
-            <Button className={(s) => cx('vn-icon-button', 'vn-icon-button--40', 'vn-icon-button--square', 'motion-feedback-hover', focusRing(s))} aria-label="Close" onPress={onClose}>
+            <Button className={(s) => cx('vn-icon-button', 'vn-icon-button--40', 'vn-icon-button--square', 'motion-feedback-hover', 'motion-feedback-press', focusRing(s))} aria-label="Close" onPress={onClose}>
               <Icon name="close" />
             </Button>
           </div>
           <div className="vn-share-content">
             <div className="vn-share-link">
-              <Button className={(s) => cx('vn-share-copy', 'motion-feedback-hover', focusRing(s))} onPress={copyLink}>
+              <Button className={(s) => cx('vn-share-copy', 'motion-feedback-hover', 'motion-feedback-press', focusRing(s))} onPress={copyLink}>
                 <Icon name="copy" size={isMobile ? 16 : 20} />
                 {copied ? 'Link copied' : 'Copy link'}
               </Button>

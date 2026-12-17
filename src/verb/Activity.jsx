@@ -43,7 +43,7 @@ export function NoteDate({ date, fullDate, initialTip, initialOpen, onActivity, 
       {fullDate ? (
         <TooltipTrigger delay={500} closeDelay={0} defaultOpen={initialTip}>
           {button}
-          <Tooltip placement="bottom" offset={4} className="vn-tooltip motion-enter-fade motion-exit-fade">
+          <Tooltip placement="bottom" offset={4} className="vn-tooltip motion-enter-slide motion-exit-slide">
             <OverlayArrow className="vn-tooltip-arrow">
               <svg width={12} height={6} viewBox="0 0 12 6" aria-hidden="true"><path d="M0 6 L6 0 L12 6 Z" /></svg>
             </OverlayArrow>
@@ -58,7 +58,7 @@ export function NoteDate({ date, fullDate, initialTip, initialOpen, onActivity, 
         isNonModal={byHover}
         placement="bottom start"
         offset={4}
-        className="vn-menu-popover vn-details motion-enter-menu motion-exit-menu"
+        className="vn-menu-popover vn-details motion-enter-pop motion-exit-pop"
       >
         <Dialog className="vn-details-dialog" aria-label="Note details" onMouseEnter={() => clearTimeout(timer.current)} onMouseLeave={hoverClose}>
           <dl className="vn-details-list">
@@ -93,7 +93,7 @@ export function ActivityPanel({ onClose, highlight, onHighlight, onPick, isMobil
     <aside className={cx('vn-activity', isMobile && 'is-mobile')} aria-labelledby="vn-activity-title">
       <div className="vn-activity-head">
         <Heading level={2} id="vn-activity-title" className="vn-activity-title">Activity</Heading>
-        <Button aria-label="Close Activity" className={(s) => cx('vn-icon-button', 'vn-icon-button--40', 'vn-icon-button--square', 'motion-feedback-hover', focusRing(s))} onPress={onClose}>
+        <Button aria-label="Close Activity" className={(s) => cx('vn-icon-button', 'vn-icon-button--40', 'vn-icon-button--square', 'motion-feedback-hover', 'motion-feedback-press', focusRing(s))} onPress={onClose}>
           <Icon name="close" />
         </Button>
       </div>

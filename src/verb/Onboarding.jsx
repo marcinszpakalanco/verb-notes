@@ -106,7 +106,7 @@ export function Onboarding({ state, workspace, isMobile, onPlay, onClose }) {
         <Dialog className="vn-dialog-inner">
           <div className="vn-dialog-top">
             <Heading slot="title" className="vn-dialog-title">{title}</Heading>
-            <Button className={(s) => cx('vn-icon-button', 'vn-icon-button--40', 'vn-icon-button--square', 'motion-feedback-hover', focusRing(s))} aria-label="Close" onPress={onClose}>
+            <Button className={(s) => cx('vn-icon-button', 'vn-icon-button--40', 'vn-icon-button--square', 'motion-feedback-hover', 'motion-feedback-press', focusRing(s))} aria-label="Close" onPress={onClose}>
               <Icon name="close" />
             </Button>
           </div>

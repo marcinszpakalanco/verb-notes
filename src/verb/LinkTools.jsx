@@ -45,7 +45,7 @@ export function LinkDialog({ isOpen, mode = 'add', initial = '', notesIndex, onS
         <Dialog className="vn-dialog-inner">
           <div className="vn-dialog-top vn-dialog-top--link">
             <Heading slot="title" className="vn-dialog-title">{mode === 'edit' ? 'Edit link' : 'Add link'}</Heading>
-            <Button className={(s) => cx('vn-icon-button', 'vn-icon-button--40', 'vn-icon-button--square', 'motion-feedback-hover', focusRing(s))} aria-label="Close" onPress={onClose}>
+            <Button className={(s) => cx('vn-icon-button', 'vn-icon-button--40', 'vn-icon-button--square', 'motion-feedback-hover', 'motion-feedback-press', focusRing(s))} aria-label="Close" onPress={onClose}>
               <Icon name="close" />
             </Button>
           </div>
@@ -76,7 +76,7 @@ export function LinkDialog({ isOpen, mode = 'add', initial = '', notesIndex, onS
                   }}
                 />
                 {value && (
-                  <Button className={(s) => cx('vn-icon-button', 'vn-icon-button--40', 'motion-feedback-hover', focusRing(s))} aria-label="Clear" onPress={() => { setValue(''); inputRef.current?.focus(); }}>
+                  <Button className={(s) => cx('vn-icon-button', 'vn-icon-button--40', 'motion-feedback-hover', 'motion-feedback-press', focusRing(s))} aria-label="Clear" onPress={() => { setValue(''); inputRef.current?.focus(); }}>
                     <Icon name="close" />
                   </Button>
                 )}
@@ -121,7 +121,7 @@ export function LinkBar({ anchor, isNote, onOpen, onCopy, onEdit, onRemove, onCl
   const [copied, setCopied] = useState(false);
   const action = (icon, text, onPress) => (
     <Tip label={text}>
-      <Button aria-label={text} className={(s) => cx('vn-icon-button', 'vn-icon-button--32', 'motion-feedback-hover', focusRing(s))} onPress={onPress}>
+      <Button aria-label={text} className={(s) => cx('vn-icon-button', 'vn-icon-button--32', 'motion-feedback-hover', 'motion-feedback-press', focusRing(s))} onPress={onPress}>
         <Icon name={icon} />
       </Button>
     </Tip>
@@ -138,7 +138,7 @@ export function LinkBar({ anchor, isNote, onOpen, onCopy, onEdit, onRemove, onCl
       className="vn-link-bar motion-enter-pop motion-exit-pop"
     >
       <Dialog aria-label="Link" className="vn-link-bar-inner">
-        <Button className={(s) => cx('vn-link-bar-open', 'motion-feedback-hover', focusRing(s))} onPress={onOpen}>
+        <Button className={(s) => cx('vn-link-bar-open', 'motion-feedback-hover', 'motion-feedback-press', focusRing(s))} onPress={onOpen}>
           {copied ? 'Link copied' : isNote ? 'Open note' : 'Open URL'}
         </Button>
         <span className="vn-link-bar-gap" aria-hidden="true" />

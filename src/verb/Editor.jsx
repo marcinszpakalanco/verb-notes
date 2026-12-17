@@ -53,7 +53,7 @@ function ToolbarButton({ icon, label, active, onPress, Tip, forceHover, showTip 
         aria-label={label}
         aria-pressed={active}
         onPress={onPress}
-        className={(s) => cx('vn-icon-button', 'vn-icon-button--32', active && 'is-active', forceHover && 'is-hovered', 'motion-feedback-hover', focusRing(s))}
+        className={(s) => cx('vn-icon-button', 'vn-icon-button--32', active && 'is-active', forceHover && 'is-hovered', 'motion-feedback-hover', 'motion-feedback-press', focusRing(s))}
       >
         <Icon name={icon} />
       </Button>
@@ -818,9 +818,9 @@ export function Editor({ note, noteId, onChange, onTour, onOpenNote, notesIndex,
       </div>
       <div className="vn-editor-toolbar" role="toolbar" aria-label="Text formatting" hidden={!editing}>
         <MenuTrigger defaultOpen={styleMenuOpen}>
-          <Button className={(s) => cx('vn-style-button', 'motion-feedback-hover', focusRing(s))} aria-label={`Text style: ${style.label}`}>
+          <Button className={(s) => cx('vn-style-button', 'motion-feedback-hover', 'motion-feedback-press', focusRing(s))} aria-label={`Text style: ${style.label}`}>
             <span>{style.label}</span>
-            <Icon name="chevron-down" />
+            <Icon name="chevron-down" className="motion-feedback-rotate" />
           </Button>
           <Popover placement="top start" offset={4} className="vn-menu-popover vn-menu-popover--dropdown vn-menu-popover--styles motion-enter-pop motion-exit-pop">
             <Menu

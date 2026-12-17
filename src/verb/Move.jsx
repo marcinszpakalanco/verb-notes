@@ -39,7 +39,7 @@ export function Snackbar({ text: toast, onClose, onAction }) {
 function Toast({ t, onClose, onAction, setPaused }) {
   return (
     <div
-      className={cx('vn-snackbar', `vn-snackbar--${t.kind}`, 'motion-enter-fade')}
+      className={cx('vn-snackbar', `vn-snackbar--${t.kind}`, 'motion-enter-toast')}
       onPointerEnter={() => setPaused(true)}
       onPointerLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -48,9 +48,9 @@ function Toast({ t, onClose, onAction, setPaused }) {
       <Icon name={TOAST_ICON[t.kind]} size={20} />
       <span className="vn-snackbar-text">{t.text}</span>
       {t.action && (
-        <Button className={(s) => cx('vn-snackbar-action', 'motion-feedback-hover', focusRing(s))} onPress={() => onAction?.(t.action)}>{t.action.label}</Button>
+        <Button className={(s) => cx('vn-snackbar-action', 'motion-feedback-hover', 'motion-feedback-press', focusRing(s))} onPress={() => onAction?.(t.action)}>{t.action.label}</Button>
       )}
-      <Button aria-label="Dismiss" className={(s) => cx('vn-snackbar-close', 'motion-feedback-hover', focusRing(s))} onPress={onClose}>
+      <Button aria-label="Dismiss" className={(s) => cx('vn-snackbar-close', 'motion-feedback-hover', 'motion-feedback-press', focusRing(s))} onPress={onClose}>
         <Icon name="close" />
       </Button>
     </div>
@@ -144,7 +144,7 @@ export function MoveWarning({ warning, onMove, onClose }) {
         <Dialog className="vn-move-warning-inner" aria-label={`Move to ${warning.to}?`}>
           <div className="vn-dialog-top vn-dialog-top--link">
             <Heading slot="title" className="vn-dialog-title">{`Move to ${warning.to}?`}</Heading>
-            <Button className={(s) => cx('vn-icon-button', 'vn-icon-button--40', 'vn-icon-button--square', 'motion-feedback-hover', focusRing(s))} aria-label="Close" onPress={onClose}>
+            <Button className={(s) => cx('vn-icon-button', 'vn-icon-button--40', 'vn-icon-button--square', 'motion-feedback-hover', 'motion-feedback-press', focusRing(s))} aria-label="Close" onPress={onClose}>
               <Icon name="close" />
             </Button>
           </div>
@@ -167,7 +167,7 @@ export function MoveWarning({ warning, onMove, onClose }) {
             </ul>
           </div>
           <div className="vn-move-warning-bottom">
-            <Button className={(s) => cx('vn-button-danger', 'motion-feedback-hover', focusRing(s))} onPress={onMove}>Move</Button>
+            <Button className={(s) => cx('vn-button-danger', 'motion-feedback-hover', 'motion-feedback-press', focusRing(s))} onPress={onMove}>Move</Button>
           </div>
         </Dialog>
       </Modal>

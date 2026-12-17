@@ -103,7 +103,7 @@ export function Presence({ set: setName, initial = {}, Tip, isDesktop }) {
         onOpenChange={setListOpen}
         placement="bottom end"
         offset={4}
-        className="vn-viewers motion-enter-menu motion-exit-menu"
+        className="vn-viewers motion-enter-pop motion-exit-pop"
       >
         <Dialog className="vn-viewers-inner" aria-label={label}>
           <p className="vn-viewers-head">{label}</p>

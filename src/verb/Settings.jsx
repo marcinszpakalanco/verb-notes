@@ -83,7 +83,7 @@ export function SettingsPage({ workspace, onWorkspace, onSignOut, isMobile }) {
 
         <section className="vn-settings-section" aria-labelledby="vn-set-account">
           <h2 id="vn-set-account" className="vn-settings-title">Account</h2>
-          <Button className={(s) => cx('vn-settings-signout', 'motion-feedback-hover', focusRing(s))} onPress={onSignOut}>
+          <Button className={(s) => cx('vn-settings-signout', 'motion-feedback-hover', 'motion-feedback-press', focusRing(s))} onPress={onSignOut}>
             <Icon name="sign-out" />
             <span>Sign out</span>
           </Button>
@@ -132,7 +132,7 @@ export function WorkspacePanel({ workspace, members, initial = {}, onClose, onAd
       <div className="vn-wspanel-head">
         <span className="vn-wspanel-logo" aria-hidden="true"><LogoJewel size={24} /></span>
         <h2 id="vn-wspanel-title" className="vn-wspanel-name">{workspace.name}</h2>
-        <Button aria-label="Close workspace settings" className={(s) => cx('vn-icon-button', 'vn-icon-button--40', 'vn-icon-button--square', 'motion-feedback-hover', focusRing(s))} onPress={onClose}>
+        <Button aria-label="Close workspace settings" className={(s) => cx('vn-icon-button', 'vn-icon-button--40', 'vn-icon-button--square', 'motion-feedback-hover', 'motion-feedback-press', focusRing(s))} onPress={onClose}>
           <Icon name="close" />
         </Button>
       </div>
@@ -178,7 +178,7 @@ export function WorkspacePanel({ workspace, members, initial = {}, onClose, onAd
             </tbody>
           </table>
         </div>
-        <Button className={(s) => cx('vn-add-member', 'motion-feedback-hover', focusRing(s))} onPress={onAdd}>
+        <Button className={(s) => cx('vn-add-member', 'motion-feedback-hover', 'motion-feedback-press', focusRing(s))} onPress={onAdd}>
           <Icon name="plus" />
           <span>Add member</span>
         </Button>
@@ -226,11 +226,11 @@ export function RemoveMemberDialog({ person, onRemove, onClose }) {
         <Dialog role="alertdialog" className="vn-confirm-inner" aria-label={`Remove ${person.email}?`}>
           <div className="vn-dialog-top vn-dialog-top--link">
             <Heading slot="title" className="vn-dialog-title">{`Remove ${person.email}?`}</Heading>
-            <Button className={(s) => cx('vn-icon-button', 'vn-icon-button--40', 'vn-icon-button--square', 'motion-feedback-hover', focusRing(s))} aria-label="Close" onPress={onClose}><Icon name="close" /></Button>
+            <Button className={(s) => cx('vn-icon-button', 'vn-icon-button--40', 'vn-icon-button--square', 'motion-feedback-hover', 'motion-feedback-press', focusRing(s))} aria-label="Close" onPress={onClose}><Icon name="close" /></Button>
           </div>
           <p className="vn-confirm-text">He won't be able to sign in to Startups. You can add him again later.</p>
           <div className="vn-confirm-bottom">
-            <Button className={(s) => cx('vn-button-danger', 'motion-feedback-hover', focusRing(s))} onPress={onRemove}>Remove</Button>
+            <Button className={(s) => cx('vn-button-danger', 'motion-feedback-hover', 'motion-feedback-press', focusRing(s))} onPress={onRemove}>Remove</Button>
           </div>
         </Dialog>
       </Modal>
@@ -287,7 +287,7 @@ export function AddMemberDialog({ workspace, folders, initial = {}, onAdd, onClo
       <>
         <div className="vn-dialog-top vn-dialog-top--link">
           <Heading slot="title" className="vn-dialog-title">{`Add to ${workspace.name}`}</Heading>
-          <Button className={(s) => cx('vn-icon-button', 'vn-icon-button--40', 'vn-icon-button--square', 'motion-feedback-hover', focusRing(s))} aria-label="Close" onPress={onClose}><Icon name="close" /></Button>
+          <Button className={(s) => cx('vn-icon-button', 'vn-icon-button--40', 'vn-icon-button--square', 'motion-feedback-hover', 'motion-feedback-press', focusRing(s))} aria-label="Close" onPress={onClose}><Icon name="close" /></Button>
         </div>
         <form className="vn-add-form" onSubmit={(e) => { e.preventDefault(); submit(); }}>
           <ComboBox
@@ -338,7 +338,7 @@ export function AddMemberDialog({ workspace, folders, initial = {}, onAdd, onClo
           </ul>
           <RoleSelect label="Role in these folders" value={folderRole} onChange={setFolderRole} options={['Viewer', 'Editor', 'Owner']} />
           <div className="vn-add-bottom">
-            <Button type="submit" isDisabled={!canAdd} className={(s) => cx('vn-button-primary', 'motion-feedback-hover', focusRing(s))}>Add to workspace</Button>
+            <Button type="submit" isDisabled={!canAdd} className={(s) => cx('vn-button-primary', 'motion-feedback-hover', 'motion-feedback-press', focusRing(s))}>Add to workspace</Button>
           </div>
         </form>
       </>
@@ -348,7 +348,7 @@ export function AddMemberDialog({ workspace, folders, initial = {}, onAdd, onClo
       <>
         <div className="vn-dialog-top vn-dialog-top--link">
           <Heading slot="title" className="vn-dialog-title">{`Added to ${workspace.name}`}</Heading>
-          <Button className={(s) => cx('vn-icon-button', 'vn-icon-button--40', 'vn-icon-button--square', 'motion-feedback-hover', focusRing(s))} aria-label="Close" onPress={onClose}><Icon name="close" /></Button>
+          <Button className={(s) => cx('vn-icon-button', 'vn-icon-button--40', 'vn-icon-button--square', 'motion-feedback-hover', 'motion-feedback-press', focusRing(s))} aria-label="Close" onPress={onClose}><Icon name="close" /></Button>
         </div>
         {step === 'added'
           ? (
@@ -367,7 +367,7 @@ export function AddMemberDialog({ workspace, folders, initial = {}, onAdd, onClo
           )
           : <p className="vn-confirm-text">{`${added.name} can open ${workspace.name} now. No sign-in link needed.`}</p>}
         <div className="vn-confirm-bottom">
-          <Button className={(s) => cx('vn-button-primary', 'motion-feedback-hover', focusRing(s))} onPress={onClose} autoFocus={step !== initial.step /* a scenario opened at this step shows no focus ring (23.6, 23.7) */}>Done</Button>
+          <Button className={(s) => cx('vn-button-primary', 'motion-feedback-hover', 'motion-feedback-press', focusRing(s))} onPress={onClose} autoFocus={step !== initial.step /* a scenario opened at this step shows no focus ring (23.6, 23.7) */}>Done</Button>
         </div>
       </>
     );
@@ -387,7 +387,7 @@ function RoleSelect({ label, value, onChange, options, placeholderLook }) {
       <span className="vn-add-label" aria-hidden="true">{label}</span>
       <Button aria-label={label} className={(s) => cx('vn-add-field', 'vn-add-select', placeholderLook && 'is-placeholder', focusRing(s))}>
         <SelectValue />
-        <Icon name="chevron-down-small" />
+        <Icon name="chevron-down-small" className="motion-feedback-rotate" />
       </Button>
       <Popover placement="bottom start" offset={4} className="vn-menu-popover vn-add-options motion-enter-pop motion-exit-pop">
         <ListBox className="vn-menu" aria-label={label}>

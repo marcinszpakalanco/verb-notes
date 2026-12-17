@@ -48,7 +48,7 @@ export function Tip({ label, children, placement = 'bottom', offset = 8, default
   return (
     <TooltipTrigger delay={500} closeDelay={0} defaultOpen={defaultOpen} isDisabled={isDisabled}>
       {children}
-      <Tooltip placement={placement} offset={offset} className="vn-tooltip motion-enter-fade motion-exit-fade">
+      <Tooltip placement={placement} offset={offset} className="vn-tooltip motion-enter-slide motion-exit-slide">
         <OverlayArrow className="vn-tooltip-arrow">
           {({ placement: p }) => (p === 'left' || p === 'right'
             // Sideways the arrow is 6 wide and 12 tall (Figma "triangle" 12 × 6)
@@ -67,7 +67,7 @@ function IconButton({ icon, label, size = 40, square, onPress, tip = true, tipPl
     <Button
       aria-label={label}
       onPress={onPress}
-      className={(s) => cx('vn-icon-button', `vn-icon-button--${size}`, square && 'vn-icon-button--square', 'motion-feedback-hover', focusRing(s), className)}
+      className={(s) => cx('vn-icon-button', `vn-icon-button--${size}`, square && 'vn-icon-button--square', 'motion-feedback-hover', 'motion-feedback-press', focusRing(s), className)}
       {...props}
     >
       <Icon name={icon} size={iconSize} />
@@ -95,12 +95,12 @@ function WorkspaceSwitcher({ workspace, onSwitch, onWorkspaces, defaultOpen, for
       <Tip label={workspace.name} isDisabled={!truncated || open}>
         <Button
           aria-label={`Workspace: ${workspace.name}`}
-          className={(s) => cx('vn-workspace-button', 'motion-feedback-hover', forceHover && 'is-hovered', compact && 'vn-workspace-button--compact', focusRing(s))}
+          className={(s) => cx('vn-workspace-button', 'motion-feedback-hover', 'motion-feedback-press', forceHover && 'is-hovered', compact && 'vn-workspace-button--compact', focusRing(s))}
         >
           <span className="vn-workspace-mark"><WorkspaceLogo workspace={workspace} /></span>
           {/* The chevron left of the name says it opens a list (07 Workspace switcher) */}
           <span className="vn-workspace-label">
-            <Icon name="chevron-down-small" className="vn-workspace-chevron" />
+            <Icon name="chevron-down-small" className="vn-workspace-chevron motion-feedback-rotate" />
             <span ref={labelRef} className="vn-workspace-name">{workspace.name}</span>
           </span>
         </Button>
@@ -198,7 +198,7 @@ function RowMenu({ item, items, onAction, defaultOpen, align = 'row' }) {
   const place = ROW_MENU_PLACEMENT[align];
   return (
     <MenuTrigger defaultOpen={defaultOpen}>
-      <Button aria-label={`More for ${item.name}`} className={(s) => cx('vn-row-more', 'motion-feedback-hover', focusRing(s))}>
+      <Button aria-label={`More for ${item.name}`} className={(s) => cx('vn-row-more', 'motion-feedback-hover', 'motion-feedback-press', focusRing(s))}>
         <Icon name="more-vertical" />
       </Button>
       <Popover {...place} containerPadding={0} className="vn-menu-popover vn-menu-popover--icons motion-enter-pop motion-exit-pop">
@@ -267,8 +267,29 @@ function NameField({ initial = '', depth = 0, icon = 'folder', label = 'Folder n
 }
 
 // One row of the expanded sidebar ("list: item", navigation text): 32 tall, icon 16, label 14
+// Feedback/Value: when a count changes (a note moved in or out), the old number leaves upward and the new one enters
+function Count({ value }) {
+  const prev = useRef(value);
+  const [shown, setShown] = useState({ now: value, was: null, run: 0 });
+  useEffect(() => {
+    if (prev.current === value) return;
+    setShown((x) => ({ now: value, was: prev.current, run: x.run + 1 }));
+    prev.current = value;
+  }, [value]);
+  if (shown.was == null) return <>{value}</>;
+  return (
+    <span className="motion-feedback-value" key={shown.run}>
+      <span data-motion-part="slot" aria-hidden="true">
+        <span data-motion-part="leave">{shown.was}</span>
+        <span data-motion-part="enter">{shown.now}</span>
+      </span>
+    </span>
+  );
+}
+
 // tip: a tooltip 4 px right of the row (Dec 16: "Only you can see this" on private folders and notes, 3.8, 3.9)
-function NavRow({ icon, label, count, depth = 0, selected, onPress, menu, expanded, quiet, className, rowProps, tip, tipOpen }) {
+// enterIndex: the row was just shown by opening its folder; Enter/Item, --i apart by Duration/Stagger
+function NavRow({ icon, label, count, depth = 0, selected, onPress, menu, expanded, quiet, className, rowProps, tip, tipOpen, enterIndex }) {
   const button = (
       <Button
         className={(s) => cx('vn-row-button', 'motion-feedback-hover', focusRing(s))}
@@ -278,11 +299,11 @@ function NavRow({ icon, label, count, depth = 0, selected, onPress, menu, expand
       >
         <span className="vn-row-icon"><Icon name={icon} /></span>
         <span className="vn-row-label">{label}</span>
-        {count != null && <span className="vn-row-count" aria-label={`${count} notes`}>{count}</span>}
+        {count != null && <span className="vn-row-count" aria-label={`${count} notes`}><Count value={count} /></span>}
       </Button>
   );
   return (
-    <div className={cx('vn-row', selected && 'is-selected', menu && 'has-menu', quiet && 'is-quiet', className)} style={{ '--depth': depth }} {...rowProps}>
+    <div className={cx('vn-row', selected && 'is-selected', menu && 'has-menu', quiet && 'is-quiet', enterIndex != null && 'motion-enter-item', className)} style={{ '--depth': depth, ...(enterIndex != null ? { '--i': enterIndex } : {}) }} {...rowProps}>
       {tip ? <Tip label={tip} placement="right" offset={4} defaultOpen={tipOpen}>{button}</Tip> : button}
       {menu}
     </div>
@@ -453,9 +474,9 @@ function FolderSort({ sort, onSort, defaultOpen }) {
     <MenuTrigger defaultOpen={defaultOpen}>
       <Button aria-label={`Folders, sorted by ${FOLDER_SORTS.find((x) => x.id === sort).label}. Change sorting`} className={(s) => cx('vn-nav-sort', 'motion-feedback-hover', focusRing(s))}>
         <span id="vn-folders" className="vn-nav-label">Folders</span>
-        <Icon name="chevron-down-small" />
+        <Icon name="chevron-down-small" className="motion-feedback-rotate" />
       </Button>
-      <Popover placement="bottom start" offset={4} crossOffset={42} /* under the chevron: Folders 40 + 2 (3.7) */ className="vn-menu-popover vn-menu-popover--role vn-menu-popover--sort motion-enter-menu motion-exit-menu">
+      <Popover placement="bottom start" offset={4} crossOffset={42} /* under the chevron: Folders 40 + 2 (3.7) */ className="vn-menu-popover vn-menu-popover--role vn-menu-popover--sort motion-enter-pop motion-exit-pop">
         <Menu className="vn-menu" aria-label="Sort folders" autoFocus={defaultOpen ? false : true} selectionMode="single" selectedKeys={[sort]} onAction={(k) => onSort(k)}>
           {FOLDER_SORTS.map((o) => (
             <MenuItem key={o.id} id={o.id} textValue={o.label} className={(st) => cx('vn-menu-item', 'vn-menu-item--role', o.id === sort && 'is-current', focusRing(st))}>
@@ -596,10 +617,16 @@ function SidebarExpanded({ ws, mode, onCollapse, onCloseDrawer }) {
       );
     }
     if (isOpen) {
-      (f.children || []).forEach((c) => rows.push(...nodeRows(c, depth + 1, false, viewOnly)));
+      const inner = [];
+      (f.children || []).forEach((c) => inner.push(...nodeRows(c, depth + 1, false, viewOnly)));
       const list = f.virtual ? allNotes(shared) : f.notes || [];
       // Every note is listed; a long list scrolls under the fade (5.5, 5.6), there is no View more
-      list.forEach((id) => rows.push(noteRow(id, depth + 1)));
+      list.forEach((id) => inner.push(noteRow(id, depth + 1)));
+      // The folder the person just opened: its rows come in with Enter/Item, one Duration/Stagger apart (the first 8)
+      if (state.justOpened === f.id) {
+        let i = 0;
+        rows.push(...inner.map((r) => (r && r.type === NavRow && r.props.depth === depth + 1 ? React.cloneElement(r, { enterIndex: Math.min(i++, 7) }) : r)));
+      } else rows.push(...inner);
     }
     if (state.newFolder && state.newFolder.parent === f.id) {
       rows.push(<NameField key={`new-${f.id}`} depth={depth + 1} onSave={(n) => actions.addFolder(n, f.id)} onCancel={() => set({ newFolder: null })} />);
@@ -719,7 +746,7 @@ function SidebarCollapsed({ ws }) {
       <Button
         aria-label={label}
         aria-current={selected ? 'page' : undefined}
-        className={(s) => cx('vn-rail-button', selected && 'is-selected', 'motion-feedback-hover', focusRing(s))}
+        className={(s) => cx('vn-rail-button', selected && 'is-selected', 'motion-feedback-hover', 'motion-feedback-press', focusRing(s))}
         onPress={onPress}
       >
         <Icon name={icon} />
@@ -731,7 +758,7 @@ function SidebarCollapsed({ ws }) {
       <div className="vn-rail">
         <div className="vn-rail-logo" onPointerEnter={() => setLogoHover(true)} onPointerLeave={() => setLogoHover(false)}>
           <Tip label="Expand sidebar" placement="right" offset={10}>
-            <Button aria-label="Expand sidebar" className={(s) => cx('vn-rail-expand', logoHover && 'is-hovered', 'motion-feedback-hover', focusRing(s))} onPress={actions.expandSidebar}>
+            <Button aria-label="Expand sidebar" className={(s) => cx('vn-rail-expand', logoHover && 'is-hovered', 'motion-feedback-hover', 'motion-feedback-press', focusRing(s))} onPress={actions.expandSidebar}>
               <span className="vn-rail-expand-logo"><WorkspaceLogo workspace={ws.workspace} /></span>
               <span className="vn-rail-expand-icon"><Icon name="sidebar" /></span>
             </Button>
@@ -856,7 +883,7 @@ function Banner({ text, action }) {
   return (
     <div className="vn-banner" role="note">
       <p>{text}</p>
-      {action && <Button className={(s) => cx('vn-banner-action', 'motion-feedback-hover', focusRing(s))} onPress={action.onPress}>{action.label}</Button>}
+      {action && <Button className={(s) => cx('vn-banner-action', 'motion-feedback-hover', 'motion-feedback-press', focusRing(s))} onPress={action.onPress}>{action.label}</Button>}
     </div>
   );
 }
@@ -1012,6 +1039,15 @@ export function Workspace({ initial = {}, go }) {
     };
   });
   const set = (patch) => setState((s) => ({ ...s, ...(typeof patch === 'function' ? patch(s) : patch) }));
+  // Enter/Item runs once: after it (Duration/Enter/S plus 7 staggers) the rows drop the class, so a later render
+  // does not play it again and the rows no longer clip their focus ring
+  useEffect(() => {
+    if (!state.justOpened) return undefined;
+    const css = getComputedStyle(document.documentElement);
+    const ms = (v) => parseFloat(css.getPropertyValue(v)) || 0;
+    const t = setTimeout(() => set({ justOpened: null }), ms('--motion-duration-enter-s') + 7 * ms('--motion-duration-stagger') + 50);
+    return () => clearTimeout(t);
+  }, [state.justOpened]);
   const base = workspaces.find((w) => w.id === state.workspaceId);
   const workspace = state.workspaceName && state.workspaceId === 'startups' ? { ...base, name: state.workspaceName } : base;
   const tree = useMemo(() => indexTree(state.folders, state.special), [state.folders, state.special]);
@@ -1038,7 +1074,7 @@ export function Workspace({ initial = {}, go }) {
         const others = special && !open ? SPECIAL_IDS.filter((x) => x !== f.id) : [];
         const expanded = has || special ? (open ? s.expanded.filter((x) => x !== f.id) : [...s.expanded.filter((x) => !others.includes(x)), f.id]) : s.expanded;
         const empty = !has;
-        return { expanded, selectedFolder: f.id, force: null, ...(empty ? { folderView: f.id, noteId: null, drawerOpen: false } : {}) };
+        return { expanded, selectedFolder: f.id, force: null, justOpened: !open && has ? f.id : null, ...(empty ? { folderView: f.id, noteId: null, drawerOpen: false } : {}) };
       });
     },
     // A breadcrumb or a collapsed-sidebar icon: shows the folder in the sidebar, marked and open (6.2, 4.4, 4.5)

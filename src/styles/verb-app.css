@@ -593,7 +593,7 @@
 .vn-player--playing { align-items: flex-end; }
 .vn-player-controls { position: relative; width: 100%; }
 .vn-player-progress { height: var(--size-4); background: var(--vn-player-track); }
-.vn-player-progress span { display: block; height: 100%; background: var(--color-icon-staticwhite-default); transition: width var(--motion-duration-toggle) linear; }
+.vn-player-progress span { display: block; height: 100%; background: var(--color-icon-staticwhite-default); transition: width var(--motion-duration-toggle) var(--motion-easing-loop); } /* progress: Easing/Loop, never linear */
 .vn-player-toolbar { display: flex; align-items: center; gap: var(--gap-8); height: var(--size-48); padding: var(--gap-8); }
 .vn-player-time { flex: 1; color: var(--color-text-staticwhite-default); line-height: var(--type-line-height-18); letter-spacing: var(--vn-tracking-14); font-variant-numeric: tabular-nums; }
 .vn-player-buttons { display: flex; align-items: center; gap: var(--gap-4); }
@@ -648,7 +648,7 @@
 /* ---------- 8. Checklists ---------- */
 .vn-editor .vn-checklist { display: flex; flex-direction: column; gap: var(--gap-8); padding: var(--gap-0); list-style: none; }
 .vn-editor .vn-checklist > li { display: flex; align-items: center; gap: var(--gap-8); min-height: var(--size-20); color: var(--vn-text-secondary); }
-.vn-checkbox { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--size-16); height: var(--size-16); border: var(--stroke-default) solid var(--vn-check-border); border-radius: var(--radius-control-s); background: var(--color-surface-default); cursor: pointer; user-select: none; transition: border-color var(--motion-duration-feedback) ease, background-color var(--motion-duration-feedback) ease; }
+.vn-checkbox { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--size-16); height: var(--size-16); border: var(--stroke-default) solid var(--vn-check-border); border-radius: var(--radius-control-s); background: var(--color-surface-default); cursor: pointer; user-select: none; transition: border-color var(--motion-duration-feedback) var(--motion-easing-default), background-color var(--motion-duration-feedback) var(--motion-easing-default); } /* Feedback/Select */
 .vn-checkbox svg { width: var(--size-12); height: var(--size-12); fill: none; stroke: var(--color-surface-default); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
 .vn-checkbox:hover, .vn-checkbox.is-hovered { border-color: var(--vn-text-primary); }
 .vn-checklist > li[data-checked='true'] .vn-checkbox { border-color: var(--vn-border-08); background: var(--vn-check-fill); }
@@ -726,11 +726,11 @@
 .vn-file-remove:hover .vn-file-dot { background: linear-gradient(var(--vn-opacity-12), var(--vn-opacity-12)), var(--color-surface-default); color: var(--vn-text-primary); }
 .vn-file-remove:focus-visible { box-shadow: inset 0 0 0 2px var(--vn-text-primary); }
 .vn-file-remove svg { stroke: currentColor; stroke-width: 1.2; }
-.vn-editor .vn-file-spinner { flex: none; width: var(--size-12); height: var(--size-12); animation: vn-spin 0.8s linear infinite; }
+.vn-editor .vn-file-spinner { flex: none; width: var(--size-12); height: var(--size-12); animation: vn-spin var(--motion-duration-loop-spin) var(--motion-easing-loop) infinite; } /* Loop/Spin */
 .vn-file-spinner circle { stroke: var(--vn-border-08); }
 .vn-file-spinner path { stroke: var(--vn-text-primary); }
 @keyframes vn-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .vn-file-spinner { animation-duration: 2.4s; } }
+/* Loop/Spin keeps turning in Reduced motion: the only sign of progress */
 
 /* ---------- 13. Mentions ---------- */
 .vn-editor .vn-mention { color: var(--vn-text-interactive); text-decoration: none; cursor: pointer; }
@@ -1041,6 +1041,7 @@ body.vn-is-dragging, body.vn-is-dragging * { cursor: grabbing !important; user-s
 .vn-move-folder[data-pressed]:not(.is-disabled) { background: var(--vn-opacity-04); }
 .vn-move-folder.is-disabled, .vn-move-folder.is-disabled .vn-icon { color: var(--vn-text-disabled); cursor: default; }
 .vn-move-chevron { position: absolute; top: 50%; right: var(--gap-16); display: flex; align-items: center; justify-content: center; width: var(--size-24); height: var(--size-24); padding: var(--gap-0); border: none; border-radius: var(--radius-control-full); background: transparent; color: var(--vn-icon-secondary); transform: translateY(-50%) rotate(-90deg); cursor: pointer; }
+.vn-move-chevron { transition: transform var(--motion-duration-toggle) var(--motion-easing-default); } /* Feedback/Rotate */
 .vn-move-chevron.is-open { transform: translateY(-50%); }
 
 /* 15.8: the access change warning */
@@ -1266,7 +1267,7 @@ body.vn-is-dragging, body.vn-is-dragging * { cursor: grabbing !important; user-s
 .vn-add-help { margin: var(--gap-8) var(--gap-0) var(--gap-0); color: var(--vn-text-primary); font-size: var(--type-size-16); line-height: var(--type-line-height-20); }
 .vn-add-tree { display: flex; flex-direction: column; max-height: calc(9 * var(--size-32)); overflow-y: auto; margin: calc(-1 * var(--gap-8)) var(--gap-0) var(--gap-0); padding: var(--gap-0); list-style: none; } /* 23.3: nine rows, then the list scrolls */
 .vn-add-folder { flex: none; display: flex; align-items: center; gap: var(--gap-4); height: var(--size-32); padding-left: calc(var(--depth) * var(--gap-24)); }
-.vn-add-chevron { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--size-20); height: var(--size-20); padding: var(--gap-0); border: none; border-radius: var(--radius-control-s, 4px); background: none; color: var(--vn-icon-tertiary); cursor: pointer; transform: rotate(-90deg); transition: transform var(--motion-duration-feedback) ease; }
+.vn-add-chevron { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--size-20); height: var(--size-20); padding: var(--gap-0); border: none; border-radius: var(--radius-control-s, 4px); background: none; color: var(--vn-icon-tertiary); cursor: pointer; transform: rotate(-90deg); transition: transform var(--motion-duration-toggle) var(--motion-easing-default); } /* Feedback/Rotate */
 .vn-add-chevron.is-open { transform: none; }
 .vn-add-chevron svg { width: var(--size-16); height: var(--size-16); }
 .vn-fcheck { display: inline-flex; align-items: center; gap: var(--gap-8); flex: 1; color: var(--vn-text-tertiary); font-size: var(--type-size-14); line-height: var(--type-line-height-18); cursor: pointer; border-radius: var(--radius-control-s, 4px); }
@@ -1329,3 +1330,6 @@ body.vn-is-dragging .vn-nav-group--special { max-height: 50%; }
   [data-version="dec16"] .vn-settings-row { display: contents; }
   [data-version="dec16"] .vn-settings-label { width: auto; letter-spacing: var(--vn-tracking-16); } /* UI 16 Regular: -0.5, so Full name is 68 wide */
 }
+
+/* Feedback/Value in a folder count keeps the count's own figures (no tabular digits): the look does not change */
+.vn-row-count .motion-feedback-value { font-variant-numeric: normal; }

@@ -212,7 +212,7 @@ export function SearchDialog({ ws, initial = {}, onClose, Tip }) {
             {q && (
               <Button
                 aria-label="Clear search"
-                className={(s) => cx('vn-icon-button', isDesktop ? 'vn-icon-button--32' : 'vn-icon-button--40', 'motion-feedback-hover', focusRing(s))}
+                className={(s) => cx('vn-icon-button', isDesktop ? 'vn-icon-button--32' : 'vn-icon-button--40', 'motion-feedback-hover', 'motion-feedback-press', focusRing(s))}
                 onPress={() => { setQuery(''); inputRef.current?.focus(); }}
               >
                 <Icon name="close" />
