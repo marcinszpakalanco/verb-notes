@@ -493,13 +493,13 @@
 .vn-editor { display: flex; flex-direction: column; padding-bottom: var(--gap-80); gap: var(--type-line-height-18); min-height: var(--size-96); outline: none; caret-color: var(--vn-caret); }
 .vn-editor > * { margin: var(--gap-0); }
 .vn-editor > :is(h1, h2, h3, h4, h5, h6):first-child + * { margin-top: calc(var(--gap-2) * -1); } /* 16 under a heading title (6.1, 7.5), 18 under a Body title (7.3, 9.0) and between the other blocks */
-.vn-editor :is(p, li) { color: var(--vn-text-secondary); font-size: var(--type-size-14); line-height: var(--type-line-height-18); }
+.vn-editor :is(p, li) { color: var(--vn-text-primary); font-size: var(--type-size-14); line-height: var(--type-line-height-18); }
 .vn-editor h1 { color: var(--vn-text-primary); font-size: var(--type-size-24); font-weight: var(--type-weight-regular); line-height: var(--type-line-height-32); letter-spacing: var(--vn-tracking-24); }
-.vn-editor h2 { color: var(--vn-text-secondary); font-size: var(--type-size-20); font-weight: var(--type-weight-medium); line-height: var(--type-line-height-28); }
-.vn-editor h3 { color: var(--vn-text-secondary); font-size: var(--type-size-18); font-weight: var(--type-weight-medium); line-height: var(--type-line-height-24); }
-.vn-editor h4 { color: var(--vn-text-secondary); font-size: var(--type-size-16); font-weight: var(--type-weight-medium); line-height: var(--type-line-height-20); }
-.vn-editor h5 { color: var(--vn-text-secondary); font-size: var(--type-size-14); font-weight: var(--type-weight-medium); line-height: var(--type-line-height-18); }
-.vn-editor h6 { color: var(--vn-text-tertiary); font-size: var(--type-size-12); font-weight: var(--type-weight-medium); line-height: var(--type-line-height-16); letter-spacing: var(--vn-tracking-12); }
+.vn-editor h2 { color: var(--vn-text-primary); font-size: var(--type-size-20); font-weight: var(--type-weight-medium); line-height: var(--type-line-height-28); }
+.vn-editor h3 { color: var(--vn-text-primary); font-size: var(--type-size-18); font-weight: var(--type-weight-medium); line-height: var(--type-line-height-24); }
+.vn-editor h4 { color: var(--vn-text-primary); font-size: var(--type-size-16); font-weight: var(--type-weight-medium); line-height: var(--type-line-height-20); }
+.vn-editor h5 { color: var(--vn-text-primary); font-size: var(--type-size-14); font-weight: var(--type-weight-medium); line-height: var(--type-line-height-18); }
+.vn-editor h6 { color: var(--vn-text-primary); font-size: var(--type-size-12); font-weight: var(--type-weight-medium); line-height: var(--type-line-height-16); letter-spacing: var(--vn-tracking-12); }
 .vn-editor :is(ul, ol) { padding-left: var(--gap-20); }
 .vn-editor :is(b, strong) { font-weight: var(--type-weight-semibold); }
 .vn-editor ::selection { background: var(--vn-selection); }
@@ -510,7 +510,7 @@
 
 /* ---------- Markdown view (6.4) ---------- */
 .vn-note-content.is-markdown { width: min(calc(var(--vn-note-width) + var(--gap-12) * 2), 100%); }
-.vn-markdown { margin: var(--gap-0); color: var(--vn-text-secondary); font-family: var(--type-family-mono); font-size: var(--type-size-14); line-height: var(--type-line-height-18); white-space: pre-wrap; word-break: break-word; }
+.vn-markdown { margin: var(--gap-0); color: var(--vn-text-primary); font-family: var(--type-family-mono); font-size: var(--type-size-14); line-height: var(--type-line-height-18); white-space: pre-wrap; word-break: break-word; }
 .vn-md-syntax { color: var(--vn-markdown-syntax); }
 /* Editable: the text field lies over the coloured copy, same font and wrapping, its own text transparent (6.4) */
 .vn-markdown-edit { display: grid; padding-bottom: var(--gap-80); }
@@ -647,14 +647,14 @@
 
 /* ---------- 8. Checklists ---------- */
 .vn-editor .vn-checklist { display: flex; flex-direction: column; gap: var(--gap-8); padding: var(--gap-0); list-style: none; }
-.vn-editor .vn-checklist > li { display: flex; align-items: center; gap: var(--gap-8); min-height: var(--size-20); color: var(--vn-text-secondary); }
+.vn-editor .vn-checklist > li { display: flex; align-items: center; gap: var(--gap-8); min-height: var(--size-20); color: var(--vn-text-primary); }
 .vn-checkbox { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--size-16); height: var(--size-16); border: var(--stroke-default) solid var(--vn-check-border); border-radius: var(--radius-control-s); background: var(--color-surface-default); cursor: pointer; user-select: none; transition: border-color var(--motion-duration-feedback) var(--motion-easing-default), background-color var(--motion-duration-feedback) var(--motion-easing-default); } /* Feedback/Select */
 .vn-checkbox svg { width: var(--size-12); height: var(--size-12); fill: none; stroke: var(--color-surface-default); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
 .vn-checkbox:hover, .vn-checkbox.is-hovered { border-color: var(--vn-text-primary); }
 .vn-checklist > li[data-checked='true'] .vn-checkbox { border-color: var(--vn-border-08); background: var(--vn-check-fill); }
 .vn-checklist > li[data-checked='true'] .vn-checkbox svg { opacity: 1; }
 .vn-check-text { flex: 1; min-width: 0; outline: none; }
-.vn-checklist > li[data-checked='true'] .vn-check-text { color: var(--vn-check-text-done); text-decoration: line-through; }
+.vn-checklist > li[data-checked='true'] .vn-check-text { color: var(--vn-text-primary); text-decoration: line-through; } /* every note text is Text/Primary (Marcin, Dec 17) */
 
 /* ---------- 9. Links ---------- */
 .vn-editor a.vn-link { color: var(--vn-text-interactive); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
@@ -694,7 +694,7 @@
 .vn-editor > .vn-table-wrap { margin-block: calc(var(--gap-2) * -1); } /* 16 above and below a table, not the 18 between paragraphs (Figma 10.1 to 10.4) */
 .vn-editor .vn-table-wrap:focus-visible { outline: 2px solid var(--vn-text-primary); outline-offset: 2px; }
 .vn-editor .vn-table { width: max(100%, var(--vn-table-width)); max-width: none; border-collapse: collapse; table-layout: fixed; border: var(--stroke-default) solid var(--vn-check-border); }
-.vn-editor .vn-table td { height: var(--size-36); padding: var(--gap-6) var(--gap-12); border: var(--stroke-default) solid var(--vn-check-border); color: var(--vn-text-tertiary); font-size: var(--type-size-14); line-height: var(--type-line-height-18); letter-spacing: var(--vn-tracking-14); vertical-align: top; overflow-wrap: anywhere; }
+.vn-editor .vn-table td { height: var(--size-36); padding: var(--gap-6) var(--gap-12); border: var(--stroke-default) solid var(--vn-check-border); color: var(--vn-text-primary); font-size: var(--type-size-14); line-height: var(--type-line-height-18); letter-spacing: var(--vn-tracking-14); vertical-align: top; overflow-wrap: anywhere; }
 .vn-table-handle { position: absolute; z-index: 2; display: inline-flex; align-items: center; justify-content: center; padding: var(--gap-0); border: none; border-radius: var(--radius-control-s); background: var(--vn-handle); color: var(--vn-text-secondary); cursor: pointer; }
 .vn-table-handle svg { width: var(--size-12); height: var(--size-12); }
 .vn-table-handle--row { width: var(--size-16); height: var(--size-24); }
@@ -1013,7 +1013,7 @@ body.vn-is-dragging, body.vn-is-dragging * { cursor: grabbing !important; user-s
 
 /* 21. Notifications (and 15.3): the toast, centred over the note area, 16 px under the top bar */
 .vn-main { position: relative; }
-.vn-snackbar-region { position: absolute; top: calc(var(--size-56) + var(--gap-16)); left: 50%; z-index: 90; transform: translateX(-50%); }
+.vn-snackbar-region { position: absolute; top: var(--gap-40); /* 40 from the top of the screen (Marcin, Dec 17; Figma 21.x) */ left: 50%; z-index: 90; transform: translateX(-50%); }
 .vn-snackbar { display: flex; align-items: center; box-sizing: border-box; width: min(var(--vn-snackbar-width), calc(100vw - var(--gap-32))); min-height: var(--size-48); padding: var(--gap-8) var(--gap-8) var(--gap-8) var(--gap-12); border-radius: var(--radius-control-l); background: var(--vn-toast-bg); box-shadow: inset 0 0 0 var(--stroke-default) var(--vn-toast-border), var(--vn-shadow-snackbar); /* the stroke is inside, as in Figma */ color: var(--vn-text-primary); }
 .vn-snackbar--success { --vn-toast-bg: var(--vn-snackbar-success); --vn-toast-border: var(--vn-snackbar-success-border); --vn-toast-accent: var(--vn-snackbar-success-icon); --vn-toast-close: var(--vn-snackbar-success-icon); }
 .vn-snackbar--error { --vn-toast-bg: var(--vn-snackbar-error); --vn-toast-border: var(--vn-snackbar-error-border); --vn-toast-accent: var(--vn-text-critical); --vn-toast-close: var(--vn-text-critical); }
