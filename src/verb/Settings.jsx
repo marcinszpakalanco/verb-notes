@@ -4,19 +4,15 @@ import {
   ModalOverlay, Popover, Select, SelectValue,
 } from 'react-aria-components';
 import { Icon } from './icons.jsx';
-import { DEC16 } from './version.js';
 import { LogoJewel } from './Logo.jsx';
 import { me, orgPeople, workspaceInfo } from './data.js';
 
 const cx = (...a) => a.filter(Boolean).join(' ');
 const focusRing = ({ isFocusVisible }) => (isFocusVisible ? 'effect-focus-neutral' : '');
 
+// The 14 shortcuts the editor supports (APP-3389, Notion "Supported markdown shortcuts (Verb Notes)"; Kirill, Dec 16).
+// Both versions list them; Dec 16 shows them in zebra rows at 16 px (22.0, APP-3407).
 const SHORTCUTS = [
-  ['Heading', ['#', 'space']], ['Bullet list', ['-', 'space']], ['Numbered list', ['1.', 'space']], ['Checklist', ['[ ]', 'space']],
-  ['Bold', ['**text**']], ['Italic', ['*text*']], ['Inline code', ['`code`']], ['Mention', ['@']],
-];
-// Dec 16 (APP-3503, 22.0): all 14 shortcuts the editor supports, in zebra rows
-const SHORTCUTS_DEC16 = [
   ['Heading 1', ['#', 'space']], ['Heading 2', ['##', 'space']], ['Heading 3', ['###', 'space']],
   ['Bullet list', ['-', 'space']], ['Numbered list', ['1.', 'space']], ['Checklist', ['[ ]', 'space']],
   ['Quote', ['>', 'space']], ['Divider', ['---']],
@@ -71,7 +67,7 @@ export function SettingsPage({ workspace, onWorkspace, onSignOut, isMobile }) {
         <section className="vn-settings-section" aria-labelledby="vn-set-md">
           <h2 id="vn-set-md" className="vn-settings-title">Markdown shortcuts</h2>
           <dl className="vn-shortcuts">
-            {(DEC16 ? SHORTCUTS_DEC16 : SHORTCUTS).map(([label, keys]) => (
+            {SHORTCUTS.map(([label, keys]) => (
               <div key={label} className="vn-shortcuts-row">
                 <dt>{label}</dt>
                 <dd>{keys.map((k) => <kbd key={k}>{k}</kbd>)}</dd>
